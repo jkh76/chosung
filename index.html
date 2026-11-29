@@ -339,7 +339,7 @@ function enterSetup(){if(PRESENT){PRESENT=null;document.body.classList.remove('p
 $('logo').addEventListener('click',()=>{SFX.init();animLogo();});
 $('fsBtn').onclick=()=>toggleFS();
 $('startBtn').onclick=()=>{SFX.init();startGame();};
-function presentURL(){const p=new URLSearchParams({present:'1',len:S.len,time:S.time,qn:S.qn,cat:S.cat,hint:S.hint});return location.href.split('#')[0].split('?')[0]+'?'+p.toString();}
+function presentURL(){const p=new URLSearchParams({present:'1',len:S.len,time:S.time,qn:S.qn,cat:S.cat,hint:S.hint});return 'https://chosung.vercel.app/?'+p.toString();}
 async function copyText(t){
  try{await navigator.clipboard.writeText(t);return true;}catch(e){}
  try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok;}catch(e){return false;}
@@ -354,7 +354,7 @@ $('presentBtn').onclick=async()=>{
  $('toastT1').textContent=ok?'✅ 링크를 복사했어요!':'⚠️ 자동 복사가 안 됐어요. 아래 주소를 직접 복사해 주세요';
  $('toastT2').textContent=`${catT} · ${lenT} · ${S.qn}문제 · ${timeT}${hintT} · 🗣️ 말하기 모드 · 점수 없음`;
  $('toastUrl').textContent=url;
- $('toastT3').innerHTML=(location.protocol==='file:'?'<span class="warn">⚠️ 지금은 내 컴퓨터 파일 주소라 이 컴퓨터에서만 열려요. Vercel 주소에서 만들면 어디서든 열려요.</span><br>':'')+'PPT에서 글자나 도형을 고르고 Ctrl+K(하이퍼링크)에 붙여 넣으세요.<br>클리커 ▶ 다음: 진행 · ◀ 이전: 되돌리기 · B 또는 . : 멈춤 · F5: 전체화면';
+ $('toastT3').innerHTML='PPT에서 글자나 도형을 고르고 Ctrl+K(하이퍼링크)에 붙여 넣으세요.<br>클리커 ▶ 다음: 진행 · ◀ 이전: 되돌리기 · B 또는 . : 멈춤 · F5: 전체화면';
  $('toast').classList.add('on');
 };
 $('toastClose').onclick=()=>$('toast').classList.remove('on');
