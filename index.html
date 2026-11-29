@@ -148,6 +148,12 @@ button{font-family:inherit;cursor:pointer}
 .presentHelp{font-size:60px;font-weight:900;color:#ffe39a;text-align:center;width:100%}
 .presentKeys{font-size:30px;color:#8f9bd0;font-weight:700;margin-top:26px;text-align:center;width:100%}
 body.present #scoreboard{visibility:hidden}
+#pctl{position:absolute;right:12px;top:640px;display:none;flex-direction:column;gap:14px;z-index:30;opacity:.28;transition:opacity .2s}
+#pctl:hover{opacity:.95}
+body.present #pctl{display:flex}
+#pctl button{width:80px;height:80px;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:rgba(255,255,255,.18);color:#fff;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0}
+#pctl button:active{transform:scale(.92)}
+#pctl #pcNext{background:rgba(255,209,102,.4);border-color:#ffd166}
 .resBtns{position:absolute;bottom:60px;left:0;right:0;display:flex;gap:30px;justify-content:center}
 </style>
 </head>
@@ -218,6 +224,7 @@ body.present #scoreboard{visibility:hidden}
   <div class="overlay" id="pauseOv"><div class="panel"><h2>⏸ 잠깐 멈춤</h2><div class="row"><button class="bigbtn" id="resumeBtn" style="height:110px">▶ 계속하기</button></div></div></div>
   <div class="overlay" id="menuOv"><div class="panel"><h2>처음 화면으로 갈까요?</h2><div class="row"><button class="bigbtn" id="menuYes" style="height:110px;background:linear-gradient(#ff8a5b,#ef476f);box-shadow:0 8px 0 #a52a4a">네, 처음으로</button><button class="bigbtn" id="menuNo" style="height:110px">계속하기</button></div></div></div>
   <div class="toast" id="toast"><div class="t1" id="toastT1"></div><div class="t2" id="toastT2"></div><div class="url" id="toastUrl"></div><div class="t3" id="toastT3"></div><div class="row"><button class="ghost" id="toastOpen">▶ 지금 열어 보기</button><button class="ghost" id="toastClose">닫기</button></div></div>
+  <div id="pctl"><button id="pcNext" tabindex="-1" title="다음 (PageDown)">▶</button><button id="pcPause" tabindex="-1" title="멈춤 (B)">⏸</button><button id="pcBack" tabindex="-1" title="이전 (PageUp)">◀</button></div>
   <canvas id="confetti" width="1920" height="1080"></canvas>
 </div></div>
 
@@ -629,6 +636,20 @@ function presentBack(){
  }
  else if(state==='revealed'){SFX.pop();readyReveal();}
 }
+function presentNext(){
+ if(paused){setPause(false);return;}
+ if(state==='ready')nextQuestion();
+ else if(state==='answering')presentDone();
+ else if(state==='await')reveal();
+ else if(state==='revealed')goNext();
+ else if(state==='end')startGame();
+}
+function presentPause(){if(['spinning','answering','resolved','await','revealed'].includes(state))setPause(!paused);}
+// 마우스 테스트용 반투명 버튼
+[['pcNext',()=>presentNext()],['pcBack',()=>{if(!paused)presentBack();}],['pcPause',()=>presentPause()]].forEach(([id,fn])=>{
+ const b=$(id);b.addEventListener('mousedown',e=>e.preventDefault());
+ b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();SFX.init();if(G&&G.present)fn();});
+});
 function presentKey(e){
  const k=e.key,c=e.code;
  if(k==='F5'){e.preventDefault();toggleFS();return;}
@@ -638,16 +659,11 @@ function presentKey(e){
  if(NEXT||BACK)e.preventDefault();
  if(c==='KeyF'){toggleFS();return;}
  if(c==='KeyM'){toggleMute();return;}
- if(c==='KeyB'||c==='Period'||c==='KeyP'||k==='.'){if(['spinning','answering','resolved','await','revealed'].includes(state))setPause(!paused);return;}
+ if(c==='KeyB'||c==='Period'||c==='KeyP'||k==='.'){presentPause();return;}
  if(paused){if(NEXT)setPause(false);return;}
  if(c==='KeyH'){useHint();return;}
  if(NEXT){
-  if(state==='ready')nextQuestion();
-  else if(state==='answering')presentDone();
-  else if(state==='await')reveal();
-  else if(state==='revealed')goNext();
-  else if(state==='end')startGame();
-  return;
+  presentNext();return;
  }
  if(BACK)presentBack();
 }
