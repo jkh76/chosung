@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>초성게임</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316224d'/%3E%3Crect x='4' y='4' width='27' height='27' rx='4.9' fill='%23fdf7e6'/%3E%3Ctext x='17.5' y='25' font-size='22' fill='%231b2347' font-family='Malgun Gothic,Apple SD Gothic Neo,Noto Sans CJK KR,Noto Sans KR,sans-serif' font-weight='900' text-anchor='middle'%3E%EC%B4%88%3C/text%3E%3Crect x='33' y='4' width='27' height='27' rx='4.9' fill='%23ffd166'/%3E%3Ctext x='46.5' y='25' font-size='22' fill='%231b2347' font-family='Malgun Gothic,Apple SD Gothic Neo,Noto Sans CJK KR,Noto Sans KR,sans-serif' font-weight='900' text-anchor='middle'%3E%EC%84%B1%3C/text%3E%3Crect x='4' y='33' width='27' height='27' rx='4.9' fill='%23ffd166'/%3E%3Ctext x='17.5' y='54' font-size='22' fill='%231b2347' font-family='Malgun Gothic,Apple SD Gothic Neo,Noto Sans CJK KR,Noto Sans KR,sans-serif' font-weight='900' text-anchor='middle'%3E%EA%B2%8C%3C/text%3E%3Crect x='33' y='33' width='27' height='27' rx='4.9' fill='%23fdf7e6'/%3E%3Ctext x='46.5' y='54' font-size='22' fill='%231b2347' font-family='Malgun Gothic,Apple SD Gothic Neo,Noto Sans CJK KR,Noto Sans KR,sans-serif' font-weight='900' text-anchor='middle'%3E%EC%9E%84%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b1430;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;user-select:none;-webkit-user-select:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{width:1920px;height:1080px;position:relative;flex:none;background:radial-gradient(circle at 50% 28%,#26397a 0%,#16224d 55%,#0b1430 100%);color:#fff;overflow:hidden}
+#stage.danger{animation:danger .5s infinite alternate}
+@keyframes danger{from{box-shadow:inset 0 0 0 0 rgba(239,71,111,0)}to{box-shadow:inset 0 0 0 18px rgba(239,71,111,.75)}}
+.screen{position:absolute;inset:0;display:none}
+.screen.on{display:block}
+button{font-family:inherit;cursor:pointer}
+
+/* ---------- 플립 카드 ---------- */
+.flip{position:relative;width:240px;height:300px;font-size:200px;font-weight:900;color:#1b2347;perspective:1400px;border-radius:26px;box-shadow:0 14px 0 rgba(0,0,0,.35),0 24px 44px rgba(0,0,0,.45);flex:none}
+.flip .half,.flip .leaf{position:absolute;left:0;width:100%;height:50%;overflow:hidden}
+.flip .top,.flip .leaf-top{top:0;border-radius:26px 26px 0 0;background:linear-gradient(#fffdf6,#f1e6c8)}
+.flip .bottom,.flip .leaf-bottom{bottom:0;border-radius:0 0 26px 26px;background:linear-gradient(#ece0bd,#fdf7e6)}
+.flip span{position:absolute;left:0;width:100%;height:200%;display:flex;align-items:center;justify-content:center;line-height:1}
+.flip .top span,.flip .leaf-top span{top:0}
+.flip .bottom span,.flip .leaf-bottom span{top:-100%}
+.flip .leaf{visibility:hidden;z-index:3;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip .leaf-top{transform-origin:50% 100%}
+.flip .leaf-bottom{transform-origin:50% 0%;transform:rotateX(90deg)}
+.flip::after{content:'';position:absolute;left:0;right:0;top:50%;height:5px;margin-top:-2px;background:rgba(20,30,60,.4);z-index:5}
+.flip.gold .top,.flip.gold .leaf-top{background:linear-gradient(#fff3b0,#ffd166)}
+.flip.gold .bottom,.flip.gold .leaf-bottom{background:linear-gradient(#f4b942,#ffe08a)}
+.flip.gold{box-shadow:0 14px 0 #b07d10,0 0 60px rgba(255,209,102,.7)}
+.flip.small{width:130px;height:160px;font-size:108px;border-radius:18px}
+.flip.small .top,.flip.small .leaf-top{border-radius:18px 18px 0 0}
+.flip.small .bottom,.flip.small .leaf-bottom{border-radius:0 0 18px 18px}
+.flip.small{box-shadow:0 9px 0 rgba(0,0,0,.35)}
+.flip.done{animation:bounce .38s ease-out}
+@keyframes bounce{0%{transform:translateY(0)}35%{transform:translateY(-26px)}70%{transform:translateY(4px)}100%{transform:translateY(0)}}
+.flip.win{animation:winPulse .6s ease-in-out 2}
+@keyframes winPulse{50%{transform:scale(1.08)}}
+
+/* ---------- 설정 화면 ---------- */
+.setup-title{position:absolute;top:44px;left:0;right:0;text-align:center}
+.logo{display:flex;gap:18px;justify-content:center}
+.subtitle{font-size:32px;margin-top:22px;color:#ffd166;font-weight:800}
+.opts{position:absolute;top:290px;left:110px;right:110px;display:grid;grid-template-columns:1fr 1fr;gap:26px 70px}
+.opt.full{grid-column:1/-1}
+.opt .lab{font-size:30px;font-weight:800;margin-bottom:12px;color:#cfd8ff}
+.opt .lab small{font-size:22px;color:#8f9bd0;font-weight:600;margin-left:10px}
+.chips{display:flex;gap:12px;flex-wrap:wrap}
+.chip{font-size:30px;font-weight:800;padding:13px 26px;border-radius:18px;background:#243466;border:3px solid #34488a;color:#e8ecff;transition:transform .1s,background .15s}
+.chip:hover{transform:translateY(-3px)}
+#catChips .chip{font-size:26px;padding:12px 18px}
+.chip.sel{background:#ffd166;border-color:#ffe39a;color:#1a2244}
+.startbtn{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);font-size:58px;font-weight:900;padding:22px 120px;border-radius:32px;border:none;background:linear-gradient(#ff8a5b,#ef476f);color:#fff;box-shadow:0 10px 0 #a52a4a;transition:transform .1s}
+.startbtn:hover{transform:translateX(-50%) translateY(-3px)}
+.startbtn:active{transform:translateX(-50%) translateY(6px);box-shadow:0 4px 0 #a52a4a}
+
+/* ---------- 게임 화면 ---------- */
+#topbar{position:absolute;top:26px;left:40px;right:40px;height:96px;display:flex;align-items:center}
+#scoreboard{flex:1;display:flex;gap:14px}
+.pill{display:flex;align-items:center;gap:10px;padding:10px 22px;border-radius:50px;background:rgba(255,255,255,.1);border:3px solid rgba(255,255,255,.18);font-size:30px;font-weight:800;position:relative}
+.pill .sc{font-size:40px;font-weight:900;min-width:48px;text-align:right}
+.pill .streak{position:absolute;top:-20px;right:-6px;font-size:20px;background:#ef476f;padding:3px 10px;border-radius:20px;display:none}
+.pill.lead{box-shadow:0 0 0 3px #ffd166}
+#progress{font-size:40px;font-weight:900;padding:12px 34px;border-radius:50px;background:rgba(0,0,0,.25)}
+#info{flex:1;display:flex;gap:14px;justify-content:flex-end;align-items:center}
+.tbtn{font-size:26px;font-weight:800;padding:12px 20px;border-radius:16px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff}
+#catTag{font-size:28px;font-weight:800;color:#cfd8ff}
+#golden{position:absolute;top:136px;left:0;right:0;text-align:center;font-size:38px;font-weight:900;color:#ffd166;text-shadow:0 0 20px rgba(255,209,102,.8);display:none;animation:glow 1s infinite alternate}
+@keyframes glow{to{transform:scale(1.06)}}
+#cards{position:absolute;top:196px;left:0;right:0;height:320px;display:flex;justify-content:center;gap:30px}
+#timerBox{position:absolute;left:1545px;top:206px;width:270px;height:270px}
+#timerBox svg{width:100%;height:100%;transform:rotate(-90deg)}
+#timerNum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:96px;font-weight:900}
+#timerBox .lbl{position:absolute;left:0;right:0;bottom:-38px;text-align:center;font-size:24px;color:#8f9bd0;font-weight:700}
+#hintWrap{position:absolute;left:90px;top:250px;width:330px;text-align:center}
+#hintBtn{font-size:36px;font-weight:900;padding:18px 34px;border-radius:24px;border:none;background:#ffd166;color:#1a2244;box-shadow:0 7px 0 #b38a2a}
+#hintBtn:disabled{opacity:.35;cursor:default}
+#hintText{margin-top:24px;font-size:32px;font-weight:800;color:#ffe39a;line-height:1.35}
+#status{position:absolute;top:540px;left:420px;right:420px;text-align:center;font-size:52px;font-weight:900;height:76px;line-height:76px;white-space:nowrap}
+#status.ok{color:#7cf29c}
+#status.bad{color:#ff7a95}
+#countInfo{position:absolute;left:60px;top:556px;font-size:30px;font-weight:800;color:#cfd8ff}
+#nextBtn{position:absolute;right:56px;top:532px;font-size:38px;font-weight:900;padding:16px 36px;border-radius:24px;border:none;background:linear-gradient(#5be3a1,#06b37a);color:#fff;box-shadow:0 7px 0 #04784f;display:none}
+#bottom{position:absolute;top:636px;left:0;right:0;bottom:44px}
+.typeArea{display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:18px}
+.typeRow{display:flex;gap:18px}
+#answer{width:880px;height:124px;font-size:66px;font-weight:900;text-align:center;border-radius:28px;border:5px solid #34488a;background:#fdf7e6;color:#1b2347;outline:none;font-family:inherit}
+#answer:focus{border-color:#ffd166;box-shadow:0 0 0 6px rgba(255,209,102,.3)}
+#answer:disabled{opacity:.45}
+#answer.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-14px)}40%,80%{transform:translateX(14px)}}
+.bigbtn{font-size:40px;font-weight:900;padding:0 40px;border-radius:28px;border:none;color:#fff;background:linear-gradient(#6c8cff,#4361ee);box-shadow:0 8px 0 #2a3fa8}
+.bigbtn:disabled{opacity:.4;cursor:default}
+#feedback{font-size:36px;font-weight:800;height:48px;color:#ffe39a}
+.subRow{display:flex;gap:16px}
+.ghost{font-size:28px;font-weight:800;padding:12px 26px;border-radius:18px;border:3px solid rgba(255,255,255,.3);background:transparent;color:#dfe5ff}
+#acceptBtn{border-color:#ffd166;color:#ffd166;display:none}
+.speakArea{display:flex;justify-content:center;align-items:center;gap:26px;padding-top:70px;flex-wrap:wrap}
+.speakBtn{font-size:44px;font-weight:900;padding:30px 44px;border-radius:30px;border:none;color:#fff;box-shadow:0 9px 0 rgba(0,0,0,.35);min-width:300px}
+.speakBtn small{display:block;font-size:24px;opacity:.85;margin-top:6px}
+.speakBtn:disabled{opacity:.35;cursor:default}
+.speakHelp{width:100%;text-align:center;font-size:30px;color:#8f9bd0;font-weight:700;margin-top:30px}
+#grid{display:grid;grid-template-columns:repeat(5,330px);gap:16px 20px;justify-content:center;perspective:1200px}
+.wcard{height:84px;border-radius:20px;background:#fdf7e6;color:#1b2347;font-size:44px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px;position:relative;opacity:0;transform:rotateY(90deg);box-shadow:0 6px 0 rgba(0,0,0,.3);cursor:pointer}
+.wcard i{font-style:normal;font-size:26px;position:absolute;left:16px;opacity:.7}
+.wcard.show{animation:wIn .35s ease-out forwards}
+@keyframes wIn{to{opacity:1;transform:rotateY(0)}}
+.wcard.hit{background:linear-gradient(#fff3b0,#ffc93c);box-shadow:0 0 0 6px #fff,0 0 34px #ffd166}
+#legend{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:21px;color:#6f7bb0;font-weight:600}
+
+/* ---------- 오버레이 ---------- */
+.overlay{position:absolute;inset:0;background:rgba(6,10,28,.72);display:none;align-items:center;justify-content:center;z-index:20}
+.overlay.on{display:flex}
+.panel{background:#1c2a5c;border:4px solid #3d539c;border-radius:36px;padding:50px 64px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.panel h2{font-size:54px;font-weight:900;margin-bottom:34px}
+.panel .row{display:flex;gap:24px;justify-content:center}
+.teamBtn{font-size:44px;font-weight:900;padding:28px 40px;border-radius:28px;border:none;color:#fff;box-shadow:0 9px 0 rgba(0,0,0,.35);min-width:250px}
+.teamBtn small{display:block;font-size:24px;opacity:.85;margin-top:4px}
+.popup{position:absolute;font-size:64px;font-weight:900;color:#ffd166;text-shadow:0 4px 0 rgba(0,0,0,.4);pointer-events:none;z-index:30;animation:popUp 1.2s ease-out forwards}
+@keyframes popUp{0%{opacity:0;transform:translateY(20px) scale(.6)}20%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-90px) scale(1)}}
+#confetti{position:absolute;inset:0;pointer-events:none;z-index:40}
+
+/* ---------- 결과 화면 ---------- */
+#result h1{position:absolute;top:60px;left:0;right:0;text-align:center;font-size:84px;font-weight:900;color:#ffd166}
+#podium{position:absolute;left:0;right:0;bottom:250px;display:flex;justify-content:center;align-items:flex-end;gap:36px}
+.pod{width:340px;display:flex;flex-direction:column;align-items:center}
+.pod .emo{font-size:120px;line-height:1;margin-bottom:12px}
+.pod .nm{font-size:40px;font-weight:900}
+.pod .pts{font-size:56px;font-weight:900;color:#ffd166;margin-bottom:14px}
+.pod .blk{width:100%;border-radius:24px 24px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:20px;font-size:76px;font-weight:900;color:rgba(255,255,255,.95);transform-origin:bottom;animation:rise .8s ease-out both}
+.pod .wl{font-size:24px;color:#cfd8ff;margin-top:10px;height:60px;text-align:center;line-height:1.3}
+@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+#soloRes{position:absolute;top:300px;left:0;right:0;text-align:center}
+#soloRes .big{font-size:110px;font-weight:900}
+#soloRes .stars{font-size:150px;margin-top:30px;letter-spacing:20px}
+#others{position:absolute;bottom:180px;left:0;right:0;text-align:center;font-size:32px;font-weight:800;color:#cfd8ff}
+.toast{position:absolute;left:50%;top:130px;transform:translateX(-50%);width:1500px;background:#1c2a5c;border:4px solid #ffd166;border-radius:30px;padding:30px 44px;z-index:50;display:none;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.toast.on{display:block}
+.toast .t1{font-size:40px;font-weight:900;color:#ffd166}
+.toast .t2{font-size:28px;color:#e8ecff;font-weight:800;margin-top:12px}
+.toast .url{font-size:22px;color:#cfd8ff;word-break:break-all;margin:18px 0;background:rgba(0,0,0,.3);padding:12px 18px;border-radius:14px;user-select:text;-webkit-user-select:text}
+.toast .t3{font-size:23px;color:#8f9bd0;font-weight:700;line-height:1.55}
+.toast .warn{color:#ff9fb2}
+.toast .row{display:flex;gap:20px;justify-content:center;margin-top:20px}
+.presentHelp{font-size:60px;font-weight:900;color:#ffe39a;text-align:center;width:100%}
+.presentKeys{font-size:30px;color:#8f9bd0;font-weight:700;margin-top:26px;text-align:center;width:100%}
+body.present #scoreboard{visibility:hidden}
+.resBtns{position:absolute;bottom:60px;left:0;right:0;display:flex;gap:30px;justify-content:center}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+  <!-- 설정 화면 -->
+  <section id="setup" class="screen on">
+    <div class="setup-title">
+      <div class="logo" id="logo"></div>
+      <div class="subtitle">초성을 보고 단어를 맞혀라!</div>
+    </div>
+    <div class="opts">
+      <div class="opt"><div class="lab">글자 수</div><div class="chips" data-key="len">
+        <button class="chip" data-val="2">2글자</button><button class="chip" data-val="3">3글자</button><button class="chip" data-val="4">4글자</button><button class="chip" data-val="mix">섞기</button></div></div>
+      <div class="opt"><div class="lab">제한시간</div><div class="chips" data-key="time">
+        <button class="chip" data-val="3">3초</button><button class="chip" data-val="5">5초</button><button class="chip" data-val="10">10초</button><button class="chip" data-val="0">∞ 시간 제한 없음</button></div></div>
+      <div class="opt"><div class="lab">모드</div><div class="chips" data-key="mode">
+        <button class="chip" data-val="type">⌨️ 타자 모드</button><button class="chip" data-val="speak">🗣️ 말하기 모드</button></div></div>
+      <div class="opt"><div class="lab">문제 수</div><div class="chips" data-key="qn">
+        <button class="chip" data-val="1">1문제</button><button class="chip" data-val="3">3문제</button><button class="chip" data-val="5">5문제</button><button class="chip" data-val="10">10문제</button></div></div>
+      <div class="opt"><div class="lab">팀</div><div class="chips" data-key="teams">
+        <button class="chip" data-val="0">개인전</button><button class="chip" data-val="2">2팀</button><button class="chip" data-val="3">3팀</button><button class="chip" data-val="4">4팀</button></div></div>
+      <div class="opt"><div class="lab">힌트 <small>주제 '전체'일 때 사용</small></div><div class="chips" data-key="hint">
+        <button class="chip" data-val="on">💡 켜기</button><button class="chip" data-val="off">끄기</button></div></div>
+      <div class="opt full"><div class="lab">주제</div><div class="chips" data-key="cat" id="catChips"></div></div>
+    </div>
+    <button class="startbtn" id="startBtn">게임 시작!</button>
+    <button class="tbtn" id="fsBtn" style="position:absolute;right:40px;top:30px">⛶ 전체화면</button>
+    <button class="tbtn" id="presentBtn" style="position:absolute;left:40px;top:30px;border-color:#ffd166;color:#ffd166">🎤 프레젠테이션 링크 만들기</button>
+  </section>
+
+  <!-- 게임 화면 -->
+  <section id="game" class="screen">
+    <div id="topbar">
+      <div id="scoreboard"></div>
+      <div id="progress">1 / 10</div>
+      <div id="info"><span id="catTag"></span><button class="tbtn" id="muteBtn">🔊</button><button class="tbtn" id="pauseBtn">⏸</button><button class="tbtn" id="menuBtn">☰</button></div>
+    </div>
+    <div id="golden">✨ 황금 초성! 점수 2배 ✨</div>
+    <div id="hintWrap"><button id="hintBtn">💡 힌트</button><div id="hintText"></div></div>
+    <div id="cards"></div>
+    <div id="timerBox">
+      <svg viewBox="0 0 270 270"><circle cx="135" cy="135" r="112" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="22"/><circle id="ring" cx="135" cy="135" r="112" fill="none" stroke="#06d6a0" stroke-width="22" stroke-linecap="round" stroke-dasharray="703.7" stroke-dashoffset="0"/></svg>
+      <div id="timerNum">5</div><div class="lbl" id="timerLbl"></div>
+    </div>
+    <div id="countInfo"></div>
+    <div id="status"></div>
+    <button id="nextBtn">다음 문제 →</button>
+    <div id="bottom"></div>
+    <div id="legend"></div>
+  </section>
+
+  <!-- 결과 화면 -->
+  <section id="result" class="screen">
+    <h1>🏆 최종 결과 🏆</h1>
+    <div id="podium"></div>
+    <div id="soloRes"></div>
+    <div id="others"></div>
+    <div class="resBtns">
+      <button class="bigbtn" id="againBtn" style="height:110px">🔁 다시 하기</button>
+      <button class="bigbtn" id="homeBtn" style="height:110px;background:linear-gradient(#8f9bd0,#5c6aa8);box-shadow:0 8px 0 #3b4680">⚙️ 처음 화면</button>
+    </div>
+  </section>
+
+  <!-- 오버레이 -->
+  <div class="overlay" id="pickOv"><div class="panel"><h2>어느 팀이 맞혔나요?</h2><div class="row" id="pickRow"></div></div></div>
+  <div class="overlay" id="pauseOv"><div class="panel"><h2>⏸ 잠깐 멈춤</h2><div class="row"><button class="bigbtn" id="resumeBtn" style="height:110px">▶ 계속하기</button></div></div></div>
+  <div class="overlay" id="menuOv"><div class="panel"><h2>처음 화면으로 갈까요?</h2><div class="row"><button class="bigbtn" id="menuYes" style="height:110px;background:linear-gradient(#ff8a5b,#ef476f);box-shadow:0 8px 0 #a52a4a">네, 처음으로</button><button class="bigbtn" id="menuNo" style="height:110px">계속하기</button></div></div></div>
+  <div class="toast" id="toast"><div class="t1" id="toastT1"></div><div class="t2" id="toastT2"></div><div class="url" id="toastUrl"></div><div class="t3" id="toastT3"></div><div class="row"><button class="ghost" id="toastOpen">▶ 지금 열어 보기</button><button class="ghost" id="toastClose">닫기</button></div></div>
+  <canvas id="confetti" width="1920" height="1080"></canvas>
+</div></div>
+
+<script>
+/* =================== 단어장 =================== */
+const CATS=[
+{id:'animal',name:'동물',icon:'🐾',words:`곰 양 소 말 닭 뱀 게 굴 벌 학 매 쥐 범 새 개 소라게 집게 성게 해삼 멍게 바지락 홍합 꼬막 가리비 대게 킹크랩 광어 우럭 도미 꽁치 정어리 방어 숭어 복어 아귀 쏘가리 피라미 미꾸라지 송사리 가물치 빙어 거북 자라 남생이 개복치 상괭이 바다소 듀공 매머드 맘모스 티라노 공룡알 익룡 수탉 산토끼 집토끼 들쥐 생쥐 다람이 고양이털 털복숭이 아기돼지 새끼 어미 짐승 동물 곤충 벌레 물고기 조류 파충류 포유류 양서류 철새 텃새 날개 부리 꼬리 발톱 지느러미 아가미 비늘 더듬이 뿔 갈기 깃털 둥지 알 개집 외양간 마구간 닭장 새장 어항 우리 목장 양떼 소떼 개떼 벌집 개미집 거미줄 고치 번데기 허물 사냥 먹이 풀밭 진돗개 삽살개 풍산개 푸들 치와와 말티즈 비글 불독 시바견 백구 누렁이 바둑이 흰둥이 검둥이 얼룩이 점박이 야옹이 멍멍이 꼬꼬닭 음매 사자 여우 토끼 하마 기린 코끼리 원숭이 고양이 강아지 다람쥐 거북이 펭귄 돌고래 고래 상어 문어 오징어 낙타 얼룩말 코뿔소 고릴라 판다 늑대 너구리 두더지 고슴도치 햄스터 생쥐 박쥐 사슴 노루 염소 돼지 병아리 오리 거위 참새 비둘기 까치 까마귀 독수리 부엉이 올빼미 앵무새 공작 타조 홍학 갈매기 제비 백조 두루미 개구리 올챙이 도마뱀 악어 거미 개미 나비 꿀벌 잠자리 메뚜기 귀뚜라미 매미 모기 파리 무당벌레 사마귀 반딧불이 달팽이 지렁이 애벌레 붕어 잉어 금붕어 연어 참치 고등어 갈치 꽁치 멸치 새우 꽃게 가재 조개 소라 전복 해파리 불가사리 해마 물개 바다표범 북극곰 캥거루 코알라 치타 표범 하이에나 들소 물소 순록 수달 미어캣 알파카 라마 나무늘보 카멜레온 이구아나 공룡 망아지 송아지 수탉 암탉 칠면조 오소리 족제비 청설모 장어 메기 가오리 바닷가재 카나리아 딱따구리 꾀꼬리 뻐꾸기 기러기 펠리컨 바다거북 사막여우 강치 고라니 멧돼지 산양 반달곰 호랑이 흰동가리 꿩 두꺼비 도롱뇽 거머리 지네 사슴벌레 장수풍뎅이 풍뎅이 소금쟁이 하루살이 개똥벌레 쥐 다람쥐 알락꼬리 오랑우탄 침팬지 비버 스컹크 담비 물범 범고래 수리부엉이 황새 백로 오목눈이 직박구리 박새 동박새 앵무 금계 비단뱀 코브라 전갈 가마우지 가젤 갈치 감성돔 개미 거미 거위 고니 곰치 공작 광어 금계 기린 까치 꺽지 꽁치 낙지 날치 노루 농어 누에 늑대 다슬기 담비 대구 도미 돌돔 두꺼비 들소 따오기 말벌 매미 메기 멧새 모기 문어 물개 물범 민어 박새 박쥐 방어 백로 뱀장어 벌새 범고래 병어 복어 부엉이 붕어 비버 사슴 사자 산양 상어 새우 생쥐 성게 소라 송어 수달 숭어 쉬리 승냥이 쏘가리 악어 앵무 야크 여우 연어 염소 오리 오소리 올빼미 왕게 우럭 원앙 은어 이리 잉어 자라 잠자리 장어 재규어 전갈 전어 제비 조기 종달새 준치 진돗개 참새 참치 청어 치타 코요테 타조 토끼 판다 퓨마 하마 해달 해마 홍어 홍학 황새 황소 흑곰 흰곰 두루미 비둘기 꾀꼬리 동박새 할미새 물총새 솔개 수리 여치 방아깨비 풍뎅이 하늘소 노린재 소금쟁이 물방개 등에 진드기 벼룩 나방 호박벌 땅벌 쇠똥구리 집게벌레 노래기 해삼 멍게 미더덕 말미잘 꼴뚜기 주꾸미 고둥 우렁이 민달팽이 대하 방게 농게 칠게 따개비 홍합 바지락 재첩 가리비 키조개 동죽 맛조개 가마우지 갈까마귀 고라니 공작새 기니피그 까마귀 꿀벌 너구리 녹색뱀 다람쥐 닭 독사 두더지 들개 들쥐 망둥이 매 멧돼지 무당벌레 물소 물오리 미어캣 바다사자 반달가슴곰 백곰 버들치 보노보 불곰 사향소 산비둘기 삵 삽살개 새매 생쥐 수탉 순록 스컹크 시라소니 아기사슴 알바트로스 얼룩말 영양 오랑우탄 올챙이 왜가리 원숭이 저어새 족제비 쥐며느리 지렁이 청개구리 청둥오리 초파리 침팬지 칼새 코뿔소 코알라 큰곰 타란툴라 토끼풀벌레 퍼그 펭귄 표범 풍산개 하이에나 해오라기 햄스터 호랑나비 호저 황조롱이 흑염소 흰나비 흰수염고래 갯지렁이 개구리 거북 검독수리 고슴도치 곤충 구관조 귀뚜라미 금붕어 기러기 까투리 꽃사슴 꿩 낙타 너구리 노랑나비 다람쥐 대벌레 도롱뇽 돌고래 돼지 들소 딱새 때까치 말 맹꽁이 메뚜기 모래무지 물고기 미꾸라지 바다표범 박각시 반딧불 뱁새 버펄로 벌 범 부전나비 비단잉어 빙어 뻐꾸기 사마귀 산토끼 상괭이 새끼 소 송사리 수꿩 시베리안허스키 쌍살벌 아귀 알락할미새 암탉 애벌레 야생마 양 양떼 어치 오목눈이 왕잠자리 용 일개미 자벌레 장수하늘소 저어새 제비갈매기 조랑말 쥐 진주조개 집쥐 찌르레기 참매미 청설모 칠면조 카멜레온 캥거루 코끼리 콘도르 큰고니 털게 펠리컨 하늘다람쥐 학 해파리 호랑이 홍게 황금박쥐 흰동가리 강치 고둥 곤충 공룡 꼬막 넙치 노루 독사 두견 들개 맹수 메추리 밍크 볼락 삵 쇠오리 수꿩 숫양 암소 암컷 수컷 야생 영양 왜가리 장닭 재두루미 토종닭 흑돼지 산새 들새 물새 철새 텃새 바다새 새끼 실잠자리 고추잠자리 왕개미 불개미 흰개미 개똥벌레 쇠파리 똥파리 각다귀 하루살이 산누에 누에고치 노랑턱멧새 소쩍새 쏙독새 동고비 곤줄박이 직박구리 개개비 굴뚝새 딱새 참매 새매 수리 독수리 검은고니 혹고니 고니 거위 청둥오리 흰뺨검둥오리 비오리 논병아리 쇠백로 중대백로 해오라기 덤불해오라기 개똥지빠귀 잿빛개구리매 꼬리치레 수염고래 귀신고래 혹등고래 향고래 밍크고래 돌고래 상괭이 물범 점박이물범 바다코끼리 바다소 해우 바다수달 강달 수달 오소리 담비 삵 너구리 여우 늑대 승냥이 고라니 노루 사향노루 산양 반달곰 불곰 흑곰 백곰`},
+{id:'food',name:'음식',icon:'🍎',words:`배 감 밤 귤 무 콩 팥 쌀 김 밥 죽 국 떡 빵 꿀 잼 회 전 엿 묵 국밥 덮밥 컵밥 쌈밥 김말이 쌈 상추쌈 쌈장 젓갈 장아찌 나물 무침 조림 구이 찜 탕 볶음 튀김옷 부침 전골 샤부샤부 수제비 떡국떡 경단 화채 수정과 미숫가루 누룽지탕 숭늉 보리차 결명자 옥수수차 생수 탄산수 우유팩 두유팩 치즈스틱 핫바 꼬치 어묵탕 떡튀순 순대국 감자탕 해물탕 매운탕 알탕 새우깡 감자칩 고구마칩 초코파이 빼빼로 쿠키앤크림 바닐라 딸기맛 초코맛 메론맛 꿀맛 단맛 짠맛 신맛 쓴맛 매운맛 고소한맛 간식 디저트 후식 반찬 밑반찬 주식 간장게장 양념게장 갈비찜 닭볶음탕 찜닭 닭강정 양념치킨 후라이드 통닭 백숙 돼지갈비 소갈비 너비아니 산적 육전 생선전 호박전 녹두전 빈대떡 감자떡 쑥떡 절편 백설기 무지개떡 바람떡 꿀떡 개떡 팥죽 호박죽 전복죽 야채죽 깨죽 잣죽 흑임자 들깨 참깨 잣 은행 해바라기씨 건포도 말린과일 과일 채소 야채 곡식 열무 얼갈이 청경채 케일 샐러리 비트 파프리카 아스파라거스 올리브 아보카도 코코넛 리치 용과 두리안 구아바 파파야 무화과 살구 모과 머루 다래 오디 대봉 홍시 단감 천도복숭아 백도 황도 샤인머스캣 청포도 거봉 캠벨 사과 포도 딸기 수박 참외 복숭아 자두 오렌지 바나나 키위 망고 레몬 체리 곶감 대추 석류 블루베리 파인애플 멜론 토마토 오이 당근 감자 고구마 양파 마늘 대파 배추 상추 시금치 양배추 브로콜리 옥수수 호박 가지 고추 피망 버섯 콩나물 숙주 두부 김치 깍두기 떡국 떡볶이 김밥 라면 국수 냉면 짜장면 짬뽕 우동 만두 순대 어묵 튀김 치킨 피자 햄버거 샌드위치 토스트 핫도그 돈가스 카레 볶음밥 비빔밥 불고기 갈비 삼겹살 소시지 계란 달걀 우유 치즈 버터 요구르트 식빵 케이크 쿠키 과자 사탕 초콜릿 젤리 팥빙수 붕어빵 호떡 솜사탕 팝콘 도넛 와플 마카롱 주스 콜라 사이다 식혜 녹차 소금 설탕 간장 된장 고추장 케첩 마요네즈 참기름 미역국 된장국 미역 계란말이 잡채 부침개 송편 약과 인절미 수제비 칼국수 삼계탕 오므라이스 스파게티 샐러드 수프 누룽지 주먹밥 유부초밥 초밥 떡꼬치 탕수육 감자튀김 핫케이크 푸딩 시리얼 땅콩 호두 아몬드 보리 밀가루 고기 생선 군고구마 군밤 단팥빵 크림빵 소보로빵 바게트 베이글 머핀 감귤 한라봉 산딸기 앵두 매실 유자 오미자 자몽 깻잎 부추 연근 우엉 도라지 고사리 무말랭이 김자반 멸치볶음 감자전 김치전 파전 동그랑땡 떡갈비 제육볶음 닭갈비 갈비탕 곰탕 육개장 김치찌개 부대찌개 순두부 비빔국수 잔치국수 물냉면 쫄면 라볶이 꼬마김밥 컵라면 짜파게티 볶음면 피자빵 소금빵 꽈배기 찹쌀떡 가래떡 꿀떡 시루떡 호두과자 강정 엿 뻥튀기 누가 캐러멜 껌 아이스티 레몬차 유자차 코코아 두유 바나나우유 딸기우유 김치볶음밥 새우튀김 오징어튀김 치즈볼 너겟 핫바 도시락 반찬 국밥 비빔면 수육 보쌈 족발 떡만두국 만둣국 생크림 버터쿠키 초코칩 단호박 애호박 새송이 양송이 표고버섯 팽이버섯 브라우니 타르트 크레페 스콘 젤라또 셔벗 요플레 치즈케이크 가지 감자 갈비 국수 김치 계란 곶감 고기 과자 깨죽 꿀물 나물 냉면 녹차 단감 당근 대추 도넛 두부 떡국 라면 레몬 마늘 만두 망고 매실 머루 멜론 모과 무침 묵밥 미역 밀감 버섯 버터 보리 볶음 부추 빙수 사과 사탕 살구 상추 생강 생선 석류 소금 송편 수박 수프 숙주 순대 식빵 식혜 쌀밥 쑥떡 아욱 앵두 약과 양파 어묵 연근 오이 우동 우유 유자 육포 율무 자두 잡채 젤리 조기 주스 죽순 짜장 찐빵 참외 체리 초밥 치즈 치킨 카레 케첩 콩국 콩밥 쿠키 키위 토스트 파이 팥죽 포도 피자 피망 호떡 호박 홍시 흑미 간장 고추 곡물 과일 김밥 꽃게 꿀떡 단무지 된장 딸기 만둣국 메밀 무화과 밀떡 배즙 백미 보리밥 부각 부침 비빔밥 빵가루 사골 새우 소스 수육 순두부 쌈장 양념 연어 오징어 와플 요플레 자장면 잡곡 전복 젓갈 조림 찐만두 찹쌀 채소 초콜릿 칼국수 콩물 콩떡 크림 탕수육 튀김 파전 팝콘 푸딩 피클 햄버거 핫도그 호두 화채 흰밥 간식 건빵 고명 국밥 김구이 깍두기 깻잎 꼬치 꽈배기 나초 녹두 누가 달걀 닭죽 도시락 동치미 떡볶이 마카롱 맛살 모찌 미숫가루 바게트 반찬 밤빵 배추 백김치 베이컨 볶음밥 붕어빵 비스킷 사이다 샐러드 생크림 설탕 소면 소시지 쇠고기 수제비 시루떡 식초 쌈밥 야채 약밥 양갱 양배추 열무 오곡밥 오렌지 오믈렛 완두콩 요거트 우엉 유부 인절미 잔치국수 장조림 주먹밥 쥐포 짬뽕 찌개 찜닭 참깨 청국장 카스텔라 컵케이크 케이크 콩나물 토마토 통닭 파스타 팥빙수 핫케이크 호빵 감귤 감식초 감잎차 강냉이 강정 갈비찜 개떡 건포도 계피 고구마 고등어 고로케 곰탕 과일잼 구이 군만두 귤껍질 귤차 김자반 김칫국 꼬막 꽁치 꿀단지 꿀빵 꿀차 나박김치 낙지 너겟 녹두전 누룽지 닭강정 닭고기 닭꼬치 대파 도라지 돈가스 동태 돼지고기 두유 들기름 떡꼬치 떡갈비 라볶이 레모네이드 로제 마늘빵 마들렌 마시멜로 막대사탕 만두피 매운탕 머핀 메론 멸치 모닝빵 무국 무말랭이 묵 물김치 물냉면 미역국 밀가루 밀크 바나나 박하사탕 밤 배 백설기 버섯전 벌꿀 보쌈 복숭아 부대찌개 부침개 북엇국 불고기 브로콜리 블루베리 비빔국수 빵 산딸기 삼계탕 삼겹살 상추쌈 새우깡 새우튀김 생과일 소갈비 소떡소떡 솜사탕 수정과 순대국 숭늉 스테이크 스파게티 시금치 시리얼 쌀국수 쌀떡 쑥갓 아몬드 아이스티 애호박 약식 양상추 어묵탕 연시 열무김치 오리고기 오이지 옥수수 요구르트 우거지 우무 유부초밥 육개장 육전 은행 자몽 잣 장아찌 전 전병 젓국 제육 조개탕 조청 주먹떡 죽 짜장밥 쫄면 찐감자 찐고구마 찐옥수수 참치김밥 청포도 초코칩 초코우유 추어탕 치즈볼 카라멜 칵테일새우 커스터드 컵라면 코코아 콘수프 콩자반 콩고물 크로켓 크루아상 탕 태국쌀 토란 통조림 튀밥 파래 파인애플 팥 팥떡 팥앙금 편육 포도당 포도즙 표고 풋고추 피자빵 하이라이스 해물파전 햄 햄샌드 호두과자 호박죽 홍차 황도 흑설탕 흰우유 갈치 강정 건어 게장 계피 곡식 과즙 구이 국물 군밤 귤잼 꽃빵 꿀빵 낙지 단팥 대게 동태 두유 들깨 땅콩 라떼 리치 맛밤 면발 명란 무즙 묵채 문어 물엿 미음 밤떡 배숙 백숙 벌꿀 북어 비지 사태 새알 생면 셔벗 송이 스콘 시럽 쌀죽 쌈무 쑥국 아귀 앙금 오디 완자 요리 육수 자반 장국 전골 족발 지짐 짜장 찐빵 청포 추어 커리 케밥 타코 토란 한과 황태 흑당 흰죽 가자미 감잼 건빵 건강식 겉절이 계란빵 고추전 곰국 곱창 구운김 국거리 굴비 굴전 귤 김전 깨강정 꼬막 꽃떡 꿀맛 꿀잼 나물밥 냉채 녹두죽 누룽지 닭국 닭발 닭찜 대추차 도라지차 동그랑땡 동태찜 두부전 두부조림 땅콩잼 떡갈비 떡만두 라자냐 마카로니 막국수 만두전골 멸치국수 무생채 무조림 미역줄기 밀국수 밤죽 밥버거 배추전 버섯밥 보리떡 부추전 빵집 사골국 산채 새우전 생강차 생선구이 소고기 송이밥 수박화채 시금치나물 쌀강정 쌀과자 쑥버무리 쑥전 약식 어묵국 연근조림 오이냉국 오징어국 우엉조림 육회 잡곡밥 장국밥 조개국 죽순나물 쥐포구이 쫀드기 찰떡 찹쌀떡 참치죽 채소죽 초코빵 치즈빵 콩국수 콩비지 크림빵 탕국 토스트 파김치 팥밥 팥빵 편강 포도잼 표고전 한우 호떡 호박전 홍합탕 황태국 흑임자죽 감자 고구마 김 깨 꿀 떡 밥 빵 죽 국 묵 잼 쌈 전 탕 찜`},
+{id:'school',name:'학교',icon:'🏫',words:`자 풀 붓 북 종 공 책 펜 칼 반 줄 글 시 셈 답 문제 단원 교실문 창가 칠판글씨 지도책 백과사전 국어사전 영어사전 책갈피 독서 독서록 필기 노트 메모 쪽지시험 단원평가 중간고사 기말고사 성적 통지표 생활기록부 상점 벌점 칭찬도장 칭찬스티커 학급문고 학급회의 회의 투표 선거 회장 부회장 학생회 방송반 도서부 합창부 과학부 미술부 체육부 축구부 영재 발명 로봇코딩 코딩 소프트웨어 실험실 비커 시험관 스포이트 알코올램프 온도계 저울 눈금 실린더 자석놀이 전지 전선 스위치 꼬마전구 거울실험 프리즘 볼록렌즈 오목렌즈 화석 광물 암석 지층 퇴적 식물원 관찰 일지 보고서 표 그래프 막대그래프 원그래프 꺾은선 덧셈 뺄셈 곱셈 나눗셈 구구단 분수 소수 도형 삼각형 사각형 원 직사각형 정사각형 각도 시곗바늘 시침 분침 초침 수직선 자릿값 백의자리 천의자리 받아올림 받아내림 낱말 문장 문단 글자 받침 모음 자음 맞춤법 띄어쓰기 쉼표 마침표 물음표 느낌표 따옴표 동시짓기 글짓기 편지쓰기 일기쓰기 그림그리기 만들기 오리기 붙이기 접기 색칠 판화 조소 수채화 크로키 포스터 표어 우리반 옆반 앞반 학교버스 등교 하교 지각 결석 조퇴 출석 결석계 현장체험 방학숙제 탐구 조사 발표회 전시회 작품 작품전 학교 교실 칠판 분필 책상 의자 연필 지우개 공책 필통 가방 책가방 실내화 운동장 체육관 도서관 급식실 보건실 교무실 과학실 음악실 미술실 강당 복도 화장실 사물함 시간표 숙제 시험 방학 입학 졸업 소풍 운동회 학예회 선생님 친구 짝꿍 반장 교장 담임 학생 수업 국어 수학 과학 사회 영어 음악 미술 체육 도덕 받아쓰기 일기 독후감 그림 색종이 크레파스 색연필 물감 팔레트 스케치북 가위 테이프 각도기 컴퓨터 태블릿 교과서 사전 알림장 출석부 이름표 명찰 상장 교가 박수 줄넘기 뜀틀 축구공 농구공 배구공 피구 훌라후프 공기 딱지 팽이 제기 윷놀이 실험 현미경 돋보기 지구본 지도 시계 달력 계산기 리코더 탬버린 실로폰 피아노 단소 장구 꽹과리 반창고 체온계 식판 젓가락 숟가락 볼펜 형광펜 사인펜 매직 샤프 샤프심 연필깎이 클립 압정 스테이플러 자석 칠판지우개 교탁 게시판 시상식 학급 학년 교복 체육복 실내화주머니 급식 우유갑 방과후 돌봄교실 학원 공부 발표 토론 모둠 질문 정답 문제집 학습지 받아쓰기장 그림일기 수학익힘 도장 칭찬 스티커 반성문 청소 당번 주번 쉬는시간 점심시간 수학여행 현장학습 체험학습 졸업식 입학식 개학 종업식 학부모 교감 교생 전학 동아리 합창 연극 달리기 계주 이어달리기 줄다리기 박터뜨리기 공굴리기 장애물 응원 응원단 청군 백군 학용품 문구 풀 자 붓 가방 가위 각도 계산 공책 과학 교과 교사 교실 교재 교탁 구구 국어 그림 급식 기말 노트 단원 담임 도덕 도서 독서 등교 미술 반장 발표 방학 보건 복도 분수 붓글씨 사전 사회 상장 색종이 생활 선생 소풍 수업 수학 숙제 시험 실험 악기 알림 연필 영어 예습 복습 운동 음악 의자 일기 입학 자석 저울 전학 조사 조퇴 졸업 지각 지도 지우개 질문 짝꿍 책상 체육 출석 칠판 칭찬 탐구 토론 퀴즈 필기 필통 학교 학년 학생 학습 합창 현미경 회의 휴식 강당 개학 결석 경례 공부 과목 교가 교복 교장 교정 교훈 구령 국기 그래프 글씨 급우 기록 낙서 놀이 단소 답안 대답 도장 동시 동요 등수 띠지 리코더 만들기 메모 명찰 모둠 목표 문구 문법 문장 문제 물감 미술실 받침 발명 방과후 배움 벌점 보고서 봉사 북 분필 비커 빵점 사물함 상점 색연필 서랍 선배 성적 손들기 수첩 숫자 시간표 시계 시상 실내화 실습 악보 안내 암기 연습 연주 예절 오답 우등 운동장 원고지 응원 이름표 일과 입학식 자 작문 장구 장기자랑 재능 전시 점수 점심 정답 정리 조회 종례 종이 주번 줄넘기 지구본 지식 짝 차례 참고서 채점 책 책가방 책꽂이 청소 체조 초등 축구 출석부 칸 칼 컴퍼스 코딩 크레용 탬버린 통지표 판화 평가 포스터 표어 풀 피구 학급 학원 학용품 한글 할일 해답 현장학습 협동 형광펜 화장실 활동 후배 훈화 각도기 계산기 공기놀이 교과서 교무실 국어사전 그림일기 급식실 낱말 단어 덧셈 뺄셈 곱셈 나눗셈 도서관 독후감 돋보기 리듬 모음 자음 목소리 반찬통 발표회 배구 백점 붓 사인펜 삼각자 샤프 소리 수수께끼 스케치북 시소 실로폰 연필깎이 우유 운동회 음표 이야기 일기장 자습 장래희망 전과 접기 정보 조각 졸업식 종이접기 줄자 지구 짝짓기 찰흙 철봉 체육복 체험 칠판지우개 컴퓨터 크레파스 탁구 태블릿 투표 팔레트 학급회의 학예회 학교버스 학부모 화분 환경 훌라후프 가창 강의 객석 견학 결과 계획표 공지 과제 관람 교구 교내 교단 교류 교문 교육 교통 구독 국사 그림책 극본 글감 기초 낙제 낭독 노트북 논술 단체 답장 대표 도구 동창 등하교 리포트 마감 메달 면담 모범 모형 목차 문단 미션 반납 발음 방송 배식 번호 복장 부반장 분실 분단 비교 사진 상담 생물 서예 선거 설명 성실 소감 소책자 수상 수행 순번 시작 실기 심사 안전 야외 약도 양식 어휘 연구 연산 예시 요약 운영 원리 위생 유인물 음독 응답 의견 이론 인솔 일정 자료 작품 장학 재료 적성 정원 제목 조원 주제 준비물 지도안 지문 진도 질서 참관 창작 책갈피 철자 체험 초대장 총무 취미 탐방 토의 퇴장 특강 판서 평가표 표창 학기 학번 학습지 해설 행사 협력 확인 회장 후기 휴강 휴교 가정 경시 계주 공개 과외 교감 교생 교우 국민 기상 도우미 독해 동아리 등굣길 모의 반대표 방학식 배정 백일장 보충 부진 상식 서술 선행 소집 수련회 수학여행 승급 시상식 신입생 실습 암산 영재 예체능 우수 원서 입시 자습 장학금 재학 전교 정규 조례 졸업생 종업 진급 진학 체력 축제 친목 퇴교 합격 행진 협회 훈련`},
+{id:'nature',name:'자연',icon:'🌳',words:`비 눈 해 달 별 강 산 숲 풀 꽃 잎 섬 돌 흙 불 물 봄 낮 밤 논 밭 땅 들 늪 굴 샘 못 결 빛 볕 김 싹 새순 꽃봉오리 꽃가루 꽃향기 열매나무 감나무 밤나무 배나무 대추나무 느티나무 참나무 떡갈나무 상수리 전나무 잣나무 향나무 측백 버즘나무 플라타너스 벚나무 목련 동백 매화 수선화 제비꽃 채송화 맨드라미 분꽃 금잔화 안개꽃 카네이션 라일락 아카시아 철쭉 수국 무궁화꽃 해당화 들국화 억새 강아지풀 토끼풀 쑥 냉이 달래 질경이 고들빼기 씀바귀 명아주 칡 담쟁이 이끼류 고사리잎 버섯 독버섯 송이버섯 산호초 해조류 다시마 파래 톳 모자반 조약돌 몽돌 모래알 흙먼지 진흙탕 물웅덩이 얼음판 빙판 눈길 눈밭 꽃길 숲길 산길 들길 물길 바닷길 하늘길 구름길 별똥별 유성 일식 월식 오로라 블랙홀 은하 성운 태양계 명왕성 천왕성 해왕성 위성 인공위성 우주정거장 달나라 토끼섬 무지갯빛 햇볕 바닷바람 강바람 산바람 골바람 칼바람 돌개바람 꽃바람 실바람 비바람 눈바람 소낙비 가랑비 이슬비 보슬비 여우비 단비 장대비 큰비 폭우 폭설 한파 폭염 열대야 서늘함 추위 더위 날씨예보 일기예보 기상청 온도계 습도 강수량 바람세기 풍속 하늘 구름 바람 무지개 번개 천둥 태풍 안개 서리 이슬 우박 소나기 장마 바다 호수 연못 시냇물 폭포 계곡 언덕 들판 나무 나뭇잎 뿌리 열매 씨앗 새싹 줄기 장미 해바라기 튤립 개나리 진달래 벚꽃 민들레 무궁화 국화 백합 코스모스 나팔꽃 봉숭아 할미꽃 연꽃 선인장 소나무 대나무 은행나무 단풍 단풍잎 낙엽 갈대 이끼 모래 자갈 바위 진흙 화산 동굴 사막 빙하 북극 남극 지구 태양 우주 행성 화성 목성 토성 금성 수성 혜성 은하수 별자리 노을 새벽 아침 점심 저녁 계절 날씨 기온 온도 해변 파도 갯벌 해초 산호 눈사람 고드름 얼음 공기 오솔길 나이테 도토리 솔방울 밤송이 꽃잎 꽃다발 화분 정원 텃밭 과수원 농장 봄비 봄바람 여름 가을 겨울 눈송이 눈보라 함박눈 첫눈 햇빛 햇살 달빛 별빛 보름달 반달 초승달 일출 일몰 해돋이 지진 홍수 가뭄 산불 황사 미세먼지 무더위 장맛비 물방울 빗방울 물결 소용돌이 바닷물 강물 샘물 웅덩이 개울 시내 냇가 산꼭대기 산봉우리 골짜기 절벽 고개 평야 초원 밀림 정글 숲속 호숫가 바닷가 모래사장 백사장 등대섬 무인도 섬 들꽃 꽃밭 잔디 잡초 클로버 네잎클로버 덩굴 버드나무 소나기구름 먹구름 뭉게구름 새털구름 산들바람 회오리 북풍 꽃샘추위 동지 하지 가랑비 가뭄 가을 갈대 강가 개울 개천 계곡 고개 고드름 골짜기 공기 구름 국화 그늘 기온 꽃잎 꽃씨 나무 나비 낙엽 날씨 남극 냇물 노을 녹음 논밭 눈꽃 눈길 눈비 단비 단풍 달빛 대기 대륙 대지 동굴 동산 들꽃 들판 땅속 뜰 모래 무지개 물결 물보라 바다 바람 바위 반달 밤하늘 벌판 벼락 별빛 보름 봄비 봉우리 북극 비구름 빗물 빙산 빙하 사막 산골 산길 산들 산맥 산봉우리 산불 산새 산속 새벽 새싹 생물 서리 섬 소나기 소나무 솔잎 수풀 숲속 시내 시냇가 식물 신록 안개 암석 야생 언덕 얼음 여름 연못 열매 열대 오솔길 온도 우박 우주 운석 웅덩이 은하 이끼 이슬 일출 잎사귀 자갈 자연 잔디 장마 절벽 정상 줄기 지구 지진 지층 진흙 천둥 초원 큰비 태양 태풍 토양 파도 폭포 폭풍 풀잎 풀밭 하늘 한파 해변 해안 햇빛 햇살 행성 호수 홍수 화산 화석 황사 흙 흙탕물 가지 강물 갯벌 거미줄 겨울 계절 고원 곶 광야 구릉 그루터기 기상 기후 꽃밭 꽃봉오리 나뭇가지 나뭇잎 남풍 냇가 넝쿨 녹지 논 늪 단풍잎 달 달무리 덤불 돌 동풍 둑 들 땅 떡잎 마른잎 먹구름 모래톱 목초지 물 물가 미풍 민들레 밀물 썰물 바닷물 반딧불 밤 밭 벚꽃 별 별똥 봄 봄꽃 분화구 비 빗방울 뿌리 사계절 산 산수 산호 새털 샘 샘물 서풍 석양 설경 성운 소금물 솔방울 수면 수증기 숲 습지 시냇물 실개천 싹 씨 씨앗 아침이슬 암벽 야산 약수 얼음물 여울 연꽃 열기 오아시스 우듬지 원시림 월식 유성 육지 일몰 일식 잎 장미 저수지 조약돌 지평선 진달래 천지 철새 초승달 침엽수 칡 태양빛 털구름 텃밭 평야 평원 풀 풀숲 하천 한라산 함박눈 해 해돋이 해바라기 해초 협곡 혜성 호숫가 활엽수 황무지 흐름 흰눈 강변 개펄 거목 계곡물 고목 고지 곶 광석 구멍 군락 그물 극지 금강 기슭 꽃동산 나루 낙원 날개 내륙 노송 녹차밭 논두렁 눈밭 늦봄 늦가을 대양 대숲 도랑 돌산 동해 둔덕 둘레 들풀 땅굴 뙤약볕 마루 만조 매화 먼지 모래알 묘목 물살 물안개 미루나무 바닷가 반도 밤송이 밭둑 백두 벌레 벼 벼랑 보리밭 봄볕 봉선화 비탈 빙판 산사태 산허리 삼림 새순 서해 석류꽃 섬진강 소용돌이 솔숲 수목 수평선 순풍 숲길 시냇물 심해 쑥대밭 아지랑이 암초 야자수 얼음판 여명 연잎 열대림 염전 영산 오름 온천 옹달샘 용암 원두막 유채꽃 은하수 이른봄 일교차 입춘 자두꽃 잔설 장대비 저녁놀 절경 조수 주목 지류 진눈깨비 차밭 참나무 창공 천연 첫서리 청보리 초가을 초봄 추풍 춘풍 큰물 탁류 태백 토끼풀 포말 푸른숲 풀꽃 풍경 하구 한강 한겨울 한여름 해무 해수 햇볕 허공 협곡 홍매화 화단 화원 황혼 흐린날 흙길 흰구름`},
+{id:'place',name:'탈것·장소',icon:'🚌',words:`집 방 문 길 섬 절 성 탑 배 차 역 굴 골목길 시장길 산책로 등산로 자전거길 둘레길 올레길 놀이방 공부방 방앗간 대장간 철물점 가구점 안경점 신발가게 옷가게 시계방 사진관 복사집 분식집 떡집 반찬가게 생선가게 채소가게 정육점 김밥집 치킨집 피자집 중국집 일식집 고깃집 국숫집 찻집 꽃가게 화원 수목원 식물원 휴양림 자연휴양림 국립공원 해수욕장 계곡캠핑 바닷가마을 어촌 농촌 산촌 읍내 시내 번화가 상가 상점가 지하상가 광장 분수대 전망대 관측소 천문대 기상대 발전소 공장 창고 작업장 공사장 차고 주차장입구 지하주차장 버스정류장 택시승강장 기차표 승강장 플랫폼 대합실 매표소 개찰구 환승역 종점 출발점 반환점 파출소 지구대 우체통 공중전화 쓰레기장 재활용장 분리수거장 놀이마당 운동기구 철봉 평행봉 정글짐 모래밭 흙놀이터 물놀이장 분수놀이터 썰매장 아이스링크 스케이트장 골프장 테니스장 탁구장 배드민턴장 수영교실 태권도장 미술학원 피아노학원 영어학원 수학학원 공부방 독서실 도서실 기숙사방 호텔방 객실 로비 엘리베이터홀 자동차 버스 택시 기차 지하철 비행기 헬리콥터 요트 잠수함 자전거 오토바이 트럭 소방차 구급차 경찰차 레미콘 굴착기 포클레인 기중기 로켓 우주선 열기구 썰매 스키 킥보드 유모차 마차 케이블카 기관차 고속열차 승용차 캠핑카 덤프트럭 견인차 청소차 택배차 스쿨버스 셔틀버스 마을버스 고속버스 유람선 여객선 돛단배 뗏목 카누 보트 비행선 전투기 드론 인라인 스케이트 보드 트랙터 경운기 아파트 마당 거실 부엌 안방 욕실 현관 베란다 지붕 창문 계단 다락방 병원 약국 시장 마트 편의점 빵집 꽃집 서점 문구점 우체국 은행 경찰서 소방서 놀이터 놀이공원 동물원 수족관 박물관 미술관 극장 영화관 수영장 목욕탕 미용실 식당 카페 공항 항구 기차역 정류장 터미널 주차장 도로 다리 터널 횡단보도 신호등 육교 골목 마을 도시 시골 나라 한국 서울 부산 제주도 독도 궁궐 경복궁 교회 성당 등대 캠핑장 시청 주유소 세탁소 정육점 과일가게 장난감가게 대구 인천 광주 대전 울산 세종 강원도 경기도 충청도 전라도 경상도 한라산 백두산 설악산 지리산 한강 낙동강 금강 남산 남산타워 롯데타워 운동장 축구장 야구장 체육공원 스키장 눈썰매장 워터파크 키즈카페 오락실 노래방 볼링장 찜질방 사우나 백화점 쇼핑몰 아울렛 주민센터 보건소 치과 소아과 한의원 안과 이비인후과 동물병원 휴게소 고속도로 지하도 엘리베이터 주차타워 기숙사 호텔 펜션 민박 리조트 유치원 어린이집 초등학교 중학교 고등학교 대학교 미국 중국 일본 영국 프랑스 독일 캐나다 호주 브라질 인도 이집트 몽골 베트남 태국 스페인 이탈리아 러시아 멕시코 케냐 필리핀 가게 강당 거리 공항 광장 교회 궁궐 극장 기차 다리 대문 도로 도시 마을 마트 목장 문방구 박물관 방 버스 병원 부엌 빌딩 빵집 상가 서점 성당 소방서 수영장 시장 식당 약국 역 열차 우체국 유원지 은행 정원 주차장 지하철 창고 터널 택시 학원 항구 호텔 화실 가로등 거실 건물 경찰서 계단 고궁 고향 골목 공장 관청 교문 교차로 구청 군청 기찻길 꽃집 나라 놀이터 농장 다락 대학 도서관 동네 동물원 등대 뒷마당 마당 매점 매표소 모텔 무대 미술관 미용실 민박 바닷가 방앗간 버스정류장 베란다 별장 보건소 부두 분식집 사무실 사우나 산장 상점 세탁소 소방차 수족관 승강장 시골 시청 식물원 아파트 안방 야구장 약수터 여관 역전 연구소 영화관 오락실 옥상 온천 외가 욕실 운동장 유치원 읍내 이층 자동차 작업실 장터 전철 정류장 제과점 주유소 지붕 지하 차고 찻길 찻집 채소가게 철길 철도 체육관 초가집 축구장 카페 캠핑장 커피숍 큰길 탑 터미널 텐트 통로 파출소 편의점 포구 학교 한옥 해변 현관 화장실 휴게소 가마 갑판 객차 거룻배 견인차 경비행기 경운기 고속버스 관광버스 구급차 군함 굴착기 기관차 기선 기중기 낙하산 놀이배 덤프차 돛배 뗏목 레미콘 리어카 마차 모터보트 미니버스 배 버스 범선 보트 비행기 비행선 삼륜차 서핑보드 소형차 손수레 스쿠터 승용차 썰매 쓰레기차 앰뷸런스 여객선 열기구 오토바이 요트 우주선 유람선 유모차 인력거 자가용 자전거 잠수함 전동차 전차 제트기 지게차 지프 짐차 카누 카트 캠핑카 케이블카 탱크 트랙터 트럭 트레일러 헬기 화물선 화물차 기차역 공중전화 보도 육교 신호등 사거리 횡단보도 지하도 인도 차도 골목길 오솔길 고속도로 국도 섬마을 어촌 산골 시내 번화가 동굴 성 성벽 성문 왕궁 절 사찰 서울 부산 대구 인천 광주 대전 울산 제주 독도 경주 전주 수원 춘천 강릉 포항 목포 여수 안동 공주 부여 감옥 강변 객실 거처 건널목 검문소 경기장 경로당 고가 고층 공터 관광지 관문 교외 구역 국경 군대 궁전 기숙사 길목 나루터 노점 놀이방 농촌 단지 담장 대로 대합실 도심 동굴 동산 둘레길 뒷골목 등산로 로비 마구간 매장 맨션 먹자골목 면사무소 목욕탕 문간 미로 발코니 방송국 법원 별관 복지관 본관 본점 부동산 분교 비상구 빈집 사거리 사원 사찰 산장 상가 생가 서재 선착장 섬마을 성곽 세관 소극장 쇼핑몰 수도 숙소 숙박 시골길 시내 시외 식탁 신전 쌈지공원 안채 암자 야시장 양로원 어린이집 어항 언덕길 여객 연못 영빈관 오두막 옥탑 외곽 우리집 운하 원룸 위층 은신처 응접실 이웃집 입구 자택 장독대 재래시장 저택 전망대 정거장 정문 제방 조선소 주방 주택 중심가 지구대 지점 지하실 진입로 집터 차고지 창가 천문대 청사 체험장 초소 축사 출구 출입구 충전소 칸막이 타워 통행로 퇴근길 펜션 포장마차 피서지 하천 학교길 항만 해수욕장 현장 호숫가 화랑 화장대 휴양지 흙집`},
+{id:'thing',name:'물건',icon:'🎒',words:`공 연 실 못 칼 컵 솥 병 통 줄 끈 띠 상 책 종이 옷 신 갓 부채 비녀 노리개 족두리 꽃신 고무신 짚신 버선 저고리 두루마기 갓끈 복주머니 윷 팽이채 제기 투호 연실 얼레 가오리연 방패연 바람개비 종이배 종이비행기 딱지 구슬치기 공기돌 고무줄 줄넘기줄 훌라후프 줄자 각도자 삼각자 컴퍼스 물감통 붓통 필통 연필꽂이 책꽂이 책받침 클립보드 화이트보드 마커 지시봉 확성기 호루라기 초시계 타이머 모래시계 벽시계 손목시계 탁상시계 자명종 알람시계 우체통모형 저금통 돼지저금통 열쇠고리 키링 배지 브로치 메달 훈장 트로피 왕관 지팡이 요술봉 마법봉 망토 가면 탈 하회탈 인형탈 곰인형 토끼인형 아기인형 종이인형 손인형 마리오네트 물총 칼싸움 장난감칼 블록놀이 레고블록 자석놀이 퍼즐조각 보드게임 카드게임 체스판 바둑판 장기판 주사위놀이 윷판 루빅스 큐브 젠가 도미노 팽이놀이 탑쌓기 기차놀이 자동차놀이 소방차장난감 공룡인형 로봇장난감 변신로봇 드론장난감 무선조종 리모컨카 모자 안경 장갑 양말 신발 운동화 구두 장화 우산 우비 치마 바지 셔츠 티셔츠 조끼 잠옷 외투 목도리 귀마개 단추 지퍼 주머니 허리띠 넥타이 반지 목걸이 귀걸이 머리핀 머리띠 거울 칫솔 치약 비누 수건 휴지 샴푸 이불 베개 침대 소파 식탁 냉장고 세탁기 청소기 선풍기 에어컨 텔레비전 리모컨 전화기 휴대폰 알람 전등 촛불 열쇠 자물쇠 상자 바구니 봉투 편지 우표 엽서 선물 풍선 인형 로봇 장난감 블록 퍼즐 비눗방울 그네 미끄럼틀 시소 모래성 냄비 프라이팬 주전자 접시 그릇 국자 도마 밥솥 전자레인지 토스터 믹서기 물병 텀블러 보온병 빨대 이쑤시개 망치 드라이버 사다리 호미 빗자루 쓰레기통 걸레 양동이 바늘 손수건 지갑 동전 카메라 사진 액자 공책 신문 잡지 그림책 만화책 일기장 앨범 깃발 태극기 왕관 망원경 나침반 손전등 건전지 전구 마스크 물티슈 카드 주사위 체스 바둑 장기 악기 기타 바이올린 드럼 하모니카 나팔 트럼펫 마이크 스피커 헤드폰 이어폰 게임기 키보드 마우스 노트북 프린터 책장 서랍 옷장 커튼 카펫 방석 담요 쿠션 꽃병 향수 로션 선크림 부채 손거울 머그컵 유리컵 종이컵 숟가락통 수저 포크 나이프 앞치마 고무장갑 행주 수세미 세제 다리미 드라이기 면봉 손톱깎이 체중계 줄자 돗자리 텐트 침낭 배낭 캐리어 여권 지도책 털모자 털장갑 목폴라 패딩 점퍼 청바지 반바지 원피스 스웨터 후드티 블라우스 교복 한복 슬리퍼 샌들 부츠 운동복 수영복 수경 튜브 구명조끼 모래놀이 삽 양산 우비 장난감차 레고 팽이 요요 딱풀 클레이 찰흙 비즈 스티커북 색칠공부 종이접기 연 자석블록 종 북 공 탁구공 셔틀콕 라켓 야구공 야구방망이 글러브 헬멧 무릎보호대 축구화 가방 가위 거울 걸레 고무 공 구두 귀걸이 그릇 기타 깃발 냄비 넥타이 노트북 단추 담요 도마 돈 라디오 리본 마스크 망치 모자 목걸이 물병 바구니 바늘 반지 방석 베개 벽지 볼펜 봉투 부채 빗 빗자루 빨대 사다리 상자 선물 선풍기 소파 손수건 수건 숟가락 시계 신발 안경 액자 양말 열쇠 옷걸이 우산 의자 이불 인형 장갑 장난감 전구 전화 접시 젓가락 조끼 지갑 지퍼 책상 촛불 치마 치약 칫솔 카드 카메라 컵 콘센트 탁자 텔레비전 휴지 가구 가습기 간판 갈퀴 거품기 걸상 고깔 고리 공구 국자 그네 그물 금고 기계 깔때기 꽃병 끈 나사 냉장고 노리개 다리미 대야 도끼 도장 돗자리 드라이버 떡판 리모컨 마이크 머리끈 머리띠 머리빗 메달 면도기 모래시계 목도리 못 무전기 물통 바가지 바지 바퀴 밥그릇 밥솥 배낭 버선 벙어리장갑 베틀 벨트 보따리 보자기 보온병 볼링공 분무기 붓 비누 비녀 빨래판 빨랫줄 삽 색동옷 생수병 서랍 선반 설거지통 성냥 세숫대야 소쿠리 손거울 손전등 솥 수저 스웨터 스탠드 스피커 시소 신문 쌀통 쓰레기통 악기 안대 알람 앞치마 약병 양동이 양산 어항 연필통 열쇠고리 엽서 옷장 외투 요람 욕조 우비 우표 운동화 유리병 의자 이어폰 자물쇠 자전거 잠옷 장난감 장롱 장화 저금통 전등 전자레인지 정수기 조개껍데기 족자 종 주걱 주머니 주사위 주전자 줄 지팡이 집게 찻잔 책 책장 청소기 체중계 초 촛대 침대 칼 커튼 컴퓨터 코트 크레인 키보드 탁상 탈 털모자 텀블러 토스터 통 튜브 티셔츠 팔찌 팽이 퍼즐 펜 포크 프라이팬 피리 필통 하모니카 행주 향초 헤드폰 호루라기 호미 화로 화분 확성기 휴대폰 휠체어 가면 가발 가위 갈고리 감투 거름망 고깔 고무줄 곤봉 공기 구슬 구둣주걱 국그릇 그릇 금반지 기둥 깃털 꼬챙이 꽃바구니 끌 나침판 낚싯대 날개옷 냅킨 노끈 다기 다이아 단지 대걸레 대바구니 덮개 도깨비방망이 돋보기 동전 두건 등잔 딱풀 땅콩 리본 망원경 매트 맷돌 머그 멍석 면장갑 모니터 목발 목탁 물감 물레 물조리개 바둑돌 반짇고리 받침 발판 방망이 방울 배지 벙거지 베일 병 보석 부메랑 부지깽이 붓통 비옷 빗장 빨래통 사발 사슬 삿갓 상자 새장 색실 서류 석판 소반 손가방 솔 수갑 수레 수세미 숯 스탠드 시곗줄 신분증 실 썰매 안경집 앨범 약통 양초 어망 엽전 오뚝이 옷감 옷핀 옹기 와이어 요요 우유병 우편 은반지 의자 이름표 자루 장식 장신구 저울 전선 절구 젓가락 조리개 족두리 종이컵 주판 줄자 지게 지도 짚신 찻주전자 채반 책갈피 철사 체 초롱 촛농 축음기 치실 칼집 컵받침 콩주머니 탁상 태엽 털실 테이프 톱 통발 투구 트렁크 판자 펜촉 편지 포대 표주박 풍경 풍선 피리 필름 함지 항아리 핸드백 허수아비 호롱 호리병 화살 활 회초리`},
+{id:'life',name:'생활',icon:'🎈',words:`생일 사랑 행복 기쁨 슬픔 걱정 용기 약속 비밀 소원 희망 우정 인사 감사 축하 잔치 파티 여행 산책 캠핑 낚시 등산 수영 야구 축구 농구 배구 탁구 테니스 골프 태권도 유도 씨름 노래 그림 사진 영화 만화 게임 퀴즈 수수께끼 놀이 숨바꼭질 술래잡기 소꿉놀이 장난 농담 이야기 동화 전설 계획 시간 오늘 내일 어제 주말 월요일 화요일 수요일 목요일 금요일 토요일 일요일 명절 설날 추석 성탄절 어린이날 어버이날 한글날 광복절 새해 연말 휴일 휴가 소식 뉴스 날짜 시각 순서 차례 번호 숫자 모양 색깔 빨강 주황 노랑 초록 남색 보라 분홍 하양 검정 회색 갈색 하늘색 연두 세모 네모 동그라미 하트 별표 점선 직선 곡선 크기 무게 길이 높이 넓이 방향 왼쪽 오른쪽 위쪽 아래쪽 동쪽 서쪽 남쪽 북쪽 가운데 구석 소리 냄새 느낌 기분 생각 마음 기억 상상 대답 이름 별명 나이 몸무게 건강 운동 체조 낮잠 목욕 세수 양치 빨래 설거지 요리 장보기 심부름 용돈 저금 통장 가격 거스름돈 영수증 주소 전화 문자 메일 인터넷 유튜브 동영상 음악 박자 리듬 가사 악보 춤 율동 연주 공연 축제 전시 대회 경기 시합 우승 금메달 은메달 동메달 트로피 선수 심판 관중 응원가 팬 사인 인기 일등 꼴찌 승리 반칙 점수 득점 골 홈런 삼진 패스 슛 드리블 반환점 출발 결승선 신기록 기록 연습 훈련 준비 정리 시작 끝 처음 마지막 중간 비교 차이 이유 결과 원인 방법 비결 비법 규칙 약점 장점 단점 습관 취미 특기 재능 소질 실력 솜씨 재주 상상력 호기심 용서 배려 양보 협동 질서 예절 효도 칭찬 감동 웃음꽃 수다 잠꼬대 코골이 꿈속 악몽 자장가 동요 동시 일기 편지지 생일상 생일파티 선물상자 깜짝파티 소풍날 운동화끈 놀이기구 회전목마 관람차 범퍼카 롤러코스터 바이킹 귀신집 마술 묘기 서커스 인형극 연날리기 썰매타기 눈싸움 물놀이 모래놀이 불꽃놀이 공놀이 꼬리잡기 땅따먹기 사방치기 고무줄 구슬 비석치기 투호 널뛰기 그네뛰기 강강술래 가위바위보 끝말잇기 스무고개 보물찾기 쪽지 낙서 그림자 메아리 거품 연기 먼지 쓰레기 분리수거 재활용 환경 자연보호 에너지 수도 가스 난방 냉방 온돌 보일러 정전 화재 소화기 비상구 대피 안전 안전벨트 헬멧 교통 질서 신호 차선 속도 거리 지름길 갈림길 막다른길 사거리 삼거리 로터리 버스표 승차권 입장권 표 영수 지폐 동전지갑 저금통 가계부 장바구니 시장바구니 냉장고문 반찬통 도시락통 물통 간식 야식 아침밥 점심밥 저녁밥 밥상 수저통 식사 외식 배달 포장 주문 계산 손님상 메뉴 맛집 단골 요리법 조리 굽기 볶기 끓이기 튀기기 반죽 양념 소스 국물 건더기 김가루 깨소금 후추 식초 올리고당 물엿 밀가루반죽 가족 감기 감동 감사 거짓말 걱정 게임 결혼 경기 계획 고민 공연 공부 관심 구경 규칙 기념 기쁨 기억 기분 꿈 나들이 날짜 낮잠 노래 놀이 농담 느낌 대답 대화 동화 등산 마음 만화 명절 목욕 모양 무게 문자 미소 미안 박수 반성 방학 배려 별명 부탁 비밀 사과 사랑 사진 산책 상상 생각 생일 선물 설날 세수 소리 소문 소식 소원 수다 숙제 순서 숨바꼭질 습관 시간 시작 실수 심부름 안녕 안전 약속 양보 양치 여행 연습 영화 오늘 용기 용돈 우정 운동 웃음 위로 응원 이름 이사 이야기 인사 인기 일기 일상 잔치 장난 저금 저녁 전화 점심 정리 주말 준비 질서 질투 차례 청소 체조 추석 축제 축하 춤 취미 친절 칭찬 캠핑 퀴즈 특기 파티 편지 평화 하루 행복 휴가 휴식 희망 가위바위보 가훈 감정 건강 결심 경험 고백 공놀이 관찰 궁금증 기다림 기도 기적 꾸중 끝 나이 낙서 내일 눈물 다짐 대회 독서 동네 뒷정리 떼 리듬 마술 만남 말씨 맛 매일 모험 목표 몸짓 무대 문화 물놀이 미래 반가움 발명 벌 보물 보람 봉사 부끄럼 불꽃놀이 비교 빨래 사과문 사춘기 생활 선택 설거지 성공 소꿉놀이 손뼉 수수께끼 술래 슬픔 승리 시합 신기록 실력 아침 악수 안부 알림 어제 여가 역할 연극 연날리기 열정 예절 오해 외출 요리 우승 우애 웃음꽃 위험 유행 음악 의견 이별 인터넷 일등 자랑 잠 잠꼬대 장보기 재미 재채기 전통 정성 조언 존중 졸음 주문 줄넘기 지혜 집안일 차이 참견 책임 처음 초대 추억 축구 출발 충고 친구 침묵 콧노래 탐험 태권도 통화 퍼즐 표정 풍습 피아노 핑계 하품 한숨 함성 협동 호기심 화해 효도 후회 휴일 흉내 흥미 희생`},
+{id:'people',name:'사람·몸',icon:'🙂',words:`나 너 형 손 발 팔 목 눈 코 입 귀 이 배 볼 턱 혀 뼈 살 피 땀 털 숨 키 몸 이웃집 동네친구 단짝 절친 짝지 반친구 옆집 앞집 뒷집 아랫집 윗집 큰집 작은집 외갓집 친가 외가 시골집 할머니댁 아이들 어린아이 꼬마 소년 소녀 아가씨 총각 신랑 신부 남편 아내 부부 장남 막내 맏이 둘째 셋째 외동 이모부 고모부 큰엄마 작은아빠 숙모 외숙모 증조할머니 왕할머니 손주 증손자 간호선생님 보건선생님 교장선생님 담임선생님 영양사 조리사 사육사 조련사 정원사 원예사 바리스타 파티시에 쇼콜라티에 셰프 웨이터 점장 매니저 비서 회사원 공무원 은행원 연구원 사회자 진행자 해설자 감독 코치 주장 골키퍼 공격수 수비수 투수 포수 타자 주자 심판관 응원단장 관객 시청자 독자 시인 소설가 동화작가 일러스트 웹툰작가 성우 모델 디제이 래퍼 아이돌 댄서 무용수 연주자 지휘봉 영웅 위인 세종대왕 이순신 장군 임금 신하 백성 선비 양반 농민 상인 장사꾼 나그네 형사 소방대원 구조대원 구급대원 해양경찰 군악대 해군 공군 육군 해병대 엄마 아빠 할머니 할아버지 누나 언니 오빠 동생 아기 삼촌 이모 고모 사촌 가족 친척 이웃 의사 간호사 경찰 소방관 요리사 제빵사 농부 어부 군인 기자 가수 배우 화가 작가 과학자 우주인 비행사 조종사 운전사 판사 변호사 약사 수의사 미용사 디자이너 유튜버 축구선수 야구선수 운동선수 마술사 광대 왕비 공주 왕자 해적 마법사 요정 천사 거인 난쟁이 도깨비 산타 머리 머리카락 얼굴 눈썹 이마 어깨 손가락 손톱 발가락 발톱 다리 무릎 배꼽 엉덩이 허리 가슴 심장 치아 입술 피부 주먹 손바닥 발바닥 팔꿈치 발목 손목 보조개 주근깨 웃음 눈물 하품 재채기 딸꾹질 아저씨 아주머니 어린이 어른 노인 청소년 아들 딸 남동생 여동생 형제 자매 쌍둥이 조카 손자 손녀 외삼촌 큰아빠 작은엄마 부모님 경비원 택배기사 우체부 버스기사 택시기사 선장 선원 승무원 안내원 사서 교사 교수 목수 미장이 정비사 건축가 발명가 탐험가 사진사 만화가 작곡가 피아니스트 지휘자 무용가 발레리나 개그맨 아나운서 기상캐스터 대통령 시장 국회의원 경찰관 탐정 닌자 용사 눈동자 콧구멍 콧물 귓불 볼살 뒤통수 정수리 겨드랑이 종아리 허벅지 발뒤꿈치 엄지 검지 새끼손가락 혓바닥 목소리 기침 감기 콧노래 휘파람 미소 잠꾸러기 개구쟁이 울보 먹보 장난꾸러기 형님 아우 동무 손님 주인 사장님 점원 가수 간호사 감독 강사 경찰 고모 공주 광대 교사 군인 기사 기자 남매 누나 동생 마술사 목수 무용가 미용사 박사 배우 변호사 부모 사촌 삼촌 선생님 선수 소녀 소년 손님 손녀 손자 숙모 시인 아기 아들 아빠 약사 어부 언니 엄마 여왕 오빠 왕비 왕자 요리사 요정 우주인 운전사 의사 이모 이웃 작가 장군 조카 친구 판사 형 화가 가족 가슴 간 감독관 거인 경비 고객 귀 기수 기장 꼬마 나그네 남편 내 농부 눈 눈썹 다리 단짝 대장 동무 동료 딸 마녀 막내 머리 모델 목 몸 무릎 미남 미녀 발 발목 배 백성 뺨 사람 사장 사또 산신령 상인 생선장수 선비 선장 성우 소방관 손 손가락 손목 수염 승객 시민 신랑 신부 심장 아내 아저씨 아줌마 악당 양반 어깨 어른 얼굴 엉덩이 여자 영웅 왕 외삼촌 용사 위인 이마 입 입술 임금 장사 장수 전사 점원 정치가 제자 주인 직원 천사 청년 촌장 치아 코 탐정 턱 털 팔 팔꿈치 할머니 할아버지 해적 허리 형님 혀 화가 환자 회장 각시 개그맨 검사 경호원 고수 골키퍼 과학자 관객 교수 교장 구조대 기관사 기술자 꼬맹이 낚시꾼 노인 대통령 도령 디자이너 리더 마부 무사 미술가 발레리나 발명가 배달원 버스기사 보안관 비서 사냥꾼 사서 사육사 산타 소설가 수영선수 수의사 스님 승무원 시장님 신하 심판 아나운서 아이 악사 안내원 야구선수 어린이 엄지 역사가 연주자 영양사 예술가 외교관 우체부 운동선수 원장 은행원 의원 이장 일꾼 자매 장인 정원사 조련사 조종사 주방장 지휘자 짝꿍 쌍둥이 청소부 축구선수 탐험가 택배기사 통역사 파일럿 피아니스트 학생 할미 해녀 형제 회사원 훈장 가장 각시 거지 검객 고수 관원 교인 국왕 귀족 근로자 기수 길손 꼬마 낭군 노동자 노파 농민 단골 당번 도사 동지 두목 마님 막내 머슴 명인 명장 모녀 목동 무녀 문지기 미인 벗 보호자 부녀 부부 부자 분대장 사공 사또 사부 상궁 상전 생도 서방 선녀 성인 소녀 손윗사람 수녀 수문장 숙부 스승 시녀 시종 식구 신선 아낙 아씨 악동 약자 양부모 어른 어멈 여사 영감 영주 옆사람 왕족 용병 원님 유모 유아 은인 음악가 의병 자식 장남 장녀 장모 장인 재상 전령 점쟁이 정승 제자 조상 졸병 종손 주민 주부 중년 증인 집사 처녀 천재 청소년 총각 추장 친척 타인 태자 하녀 학자 한량 할매 행인 현자 호걸 홍길동 효자 효녀 흥부 놀부 심청 춘향 몽룡 콩쥐 팥쥐 견우 직녀 단군 온달 평강 우렁각시 해님 달님 도깨비 저승사자 산신 용왕 옥황상제 선녀님 신데렐라 백설공주 피노키오 피터팬 앨리스 손오공 저팔계 사오정 삼장법사 헨젤 그레텔`}
+];
+
+/* =================== 한글 처리 =================== */
+const CHO19='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function choOf(w){let s='';for(const c of w){const k=c.charCodeAt(0)-0xAC00;if(k<0||k>11171)return null;s+=CHO19[Math.floor(k/588)];}return s;}
+const DICT=new Map();
+CATS.forEach(c=>{c.words.trim().split(/\s+/).forEach((w,i)=>{if(w.length<2||w.length>4)return;const ch=choOf(w);if(!ch)return;if(DICT.has(w)){DICT.get(w).cats.add(c.id);return;}DICT.set(w,{w,cat:c.id,cats:new Set([c.id]),rank:i,cho:ch});});});
+const ALL=[...DICT.values()];
+const BYCHO=new Map();
+ALL.forEach(e=>{if(!BYCHO.has(e.cho))BYCHO.set(e.cho,[]);BYCHO.get(e.cho).push(e);});
+BYCHO.forEach(a=>a.sort((x,y)=>x.rank-y.rank));
+const CATMAP=Object.fromEntries(CATS.map(c=>[c.id,c]));
+
+/* =================== 소리 =================== */
+const SFX={ctx:null,muted:false,
+ init(){try{if(!this.ctx)this.ctx=new(window.AudioContext||window.webkitAudioContext)();if(this.ctx.state==='suspended')this.ctx.resume();}catch(e){}},
+ tone(f,d,type='sine',v=.18,when=0,f2){if(this.muted||!this.ctx)return;const c=this.ctx,t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05);},
+ noise(d,v,freq,type='highpass'){if(this.muted||!this.ctx)return;const c=this.ctx,t=c.currentTime,n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=freq;const g=c.createGain();g.gain.value=v;s.connect(fl).connect(g).connect(c.destination);s.start(t);},
+ tick(){this.noise(.02,.12,2500);},
+ clack(){this.noise(.06,.5,900,'lowpass');this.tone(170,.08,'triangle',.25);},
+ correct(){[523,659,784].forEach((f,i)=>this.tone(f,.22,'triangle',.28,i*.13));this.tone(1047,.5,'triangle',.28,.42);},
+ wrong(){this.tone(220,.18,'square',.08);this.tone(180,.25,'square',.08,.12);},
+ timeover(){this.tone(150,.75,'square',.16);this.tone(155,.75,'sawtooth',.08);},
+ beep(){this.tone(880,.09,'sine',.22);},
+ pop(){this.tone(500,.08,'sine',.12,0,950);},
+ start(){[392,523,659,784].forEach((f,i)=>this.tone(f,.14,'triangle',.22,i*.08));},
+ fanfare(){[523,523,523,659,784,659,784,1047].forEach((f,i)=>this.tone(f,.28,'triangle',.25,[0,.15,.3,.45,.75,.95,1.1,1.3][i]));}
+};
+
+/* =================== 플립 카드 =================== */
+function makeFlip(cls=''){
+ const d=document.createElement('div');d.className='flip '+cls;
+ d.innerHTML='<div class="half top"><span></span></div><div class="half bottom"><span></span></div><div class="leaf leaf-top"><span></span></div><div class="leaf leaf-bottom"><span></span></div>';
+ const q=s=>d.querySelector(s);
+ d._top=q('.top span');d._bot=q('.bottom span');d._lt=q('.leaf-top');d._lb=q('.leaf-bottom');d._cur='';d._anims=[];
+ return d;
+}
+function setFlip(card,ch){card._cur=ch;card._top.textContent=ch;card._bot.textContent=ch;}
+function flipTo(card,next,ms){
+ card._anims.forEach(a=>a.cancel());
+ const cur=card._cur;
+ card._top.textContent=next;card._bot.textContent=cur;
+ card._lt.firstChild.textContent=cur;card._lb.firstChild.textContent=next;
+ card._lt.style.visibility='visible';card._lb.style.visibility='visible';
+ card._cur=next;
+ const h=ms/2;
+ const a1=card._lt.animate([{transform:'rotateX(0deg)'},{transform:'rotateX(-90deg)'}],{duration:h,easing:'ease-in',fill:'forwards'});
+ const a2=card._lb.animate([{transform:'rotateX(90deg)'},{transform:'rotateX(0deg)'}],{duration:h,delay:h,easing:'ease-out',fill:'forwards'});
+ card._anims=[a1,a2];
+ return new Promise(r=>{a2.onfinish=()=>{card._bot.textContent=next;card._lt.style.visibility='hidden';card._lb.style.visibility='hidden';a1.cancel();a2.cancel();card._anims=[];r();};a2.oncancel=()=>r();});
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function spinCard(card,target,total,token){
+ const t0=performance.now();let idx=Math.floor(Math.random()*19);
+ while(token===spinToken){
+  const p=Math.min(1,(performance.now()-t0)/total);
+  if(p>=1)break;
+  idx=(idx+1)%19;
+  const d=48+420*p*p*p;
+  SFX.tick();
+  await flipTo(card,CHO19[idx],d);
+ }
+ if(token!==spinToken)return;
+ await flipTo(card,target,560);
+ if(token!==spinToken)return;
+ SFX.clack();card.classList.remove('done');void card.offsetWidth;card.classList.add('done');
+}
+
+/* =================== 상태 =================== */
+const TEAMS=[{name:'호랑이',emo:'🐯',color:'#ff9f1c'},{name:'토끼',emo:'🐰',color:'#ff70a6'},{name:'고래',emo:'🐳',color:'#4cc9f0'},{name:'독수리',emo:'🦅',color:'#06d6a0'}];
+let S={len:'2',time:'5',mode:'type',qn:'10',teams:'0',hint:'on',cat:'all'};
+try{const s=JSON.parse(localStorage.getItem('chosungSettings')||'null');if(s)S=Object.assign(S,s);}catch(e){}
+let G=null; // 게임 진행 정보
+// 프레젠테이션 모드: 주소에 담긴 설정으로 바로 시작 (말하기 모드·점수 없음)
+let PRESENT=null;
+(()=>{const q=new URLSearchParams(location.search);if(q.get('present')!=='1')return;
+ const pick=(k,ok,d)=>{const v=q.get(k);return ok.includes(v)?v:d;};
+ PRESENT={len:pick('len',['2','3','4','mix'],'2'),time:pick('time',['3','5','10','0'],'5'),qn:pick('qn',['1','3','5','10'],'5'),cat:pick('cat',['all',...CATS.map(c=>c.id)],'all'),hint:pick('hint',['on','off'],'on'),mode:'speak',teams:'0'};})();
+let state='setup',paused=false,spinToken=0,lastSubmit=0,pendingEnter=false;
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+
+/* =================== 화면 크기 맞추기 =================== */
+function fit(){
+ const W=innerWidth,H=innerHeight;
+ if(H>W){const s=Math.min(H/1920,W/1080);stage.style.transform=`rotate(90deg) scale(${s})`;}
+ else{const s=Math.min(W/1920,H/1080);stage.style.transform=`scale(${s})`;}
+}
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));fit();
+function lockLandscape(){try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)lockLandscape();setTimeout(fit,100);});
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));}
+function toggleFS(){if(!document.fullscreenElement){const r=document.documentElement.requestFullscreen?.();if(r)r.then(lockLandscape).catch(()=>{});}else document.exitFullscreen?.();}
+
+/* =================== 설정 화면 =================== */
+$('catChips').innerHTML='<button class="chip" data-val="all">🌈 전체</button>'+CATS.map(c=>`<button class="chip" data-val="${c.id}">${c.icon} ${c.name}</button>`).join('');
+function refreshChips(){document.querySelectorAll('.chips').forEach(g=>{const k=g.dataset.key;g.querySelectorAll('.chip').forEach(b=>b.classList.toggle('sel',b.dataset.val===S[k]));});}
+document.querySelectorAll('.chips').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;SFX.init();SFX.pop();S[g.dataset.key]=b.dataset.val;refreshChips();try{localStorage.setItem('chosungSettings',JSON.stringify(S));}catch(e){}}));
+refreshChips();
+// 로고
+const logoCards=[...'ㅊㅅㄱㅇ'].map(()=>{const f=makeFlip('small');$('logo').appendChild(f);return f;});
+let logoTimer=null;
+async function animLogo(){const tk=++spinToken;logoCards.forEach(c=>setFlip(c,''));await Promise.all(logoCards.map((c,i)=>spinCard(c,'ㅊㅅㄱㅇ'[i],900+i*300,tk)));}
+function enterSetup(){if(PRESENT){PRESENT=null;document.body.classList.remove('present');try{history.replaceState(null,'',location.pathname);}catch(e){}}state='setup';stopTimer();show('setup');stage.classList.remove('danger');animLogo();}
+$('logo').addEventListener('click',()=>{SFX.init();animLogo();});
+$('fsBtn').onclick=()=>toggleFS();
+$('startBtn').onclick=()=>{SFX.init();startGame();};
+function presentURL(){const p=new URLSearchParams({present:'1',len:S.len,time:S.time,qn:S.qn,cat:S.cat,hint:S.hint});return location.href.split('#')[0].split('?')[0]+'?'+p.toString();}
+async function copyText(t){
+ try{await navigator.clipboard.writeText(t);return true;}catch(e){}
+ try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok;}catch(e){return false;}
+}
+$('presentBtn').onclick=async()=>{
+ SFX.init();SFX.pop();
+ const url=presentURL();const ok=await copyText(url);
+ const lenT=S.len==='mix'?'글자 수 섞기':S.len+'글자';
+ const timeT=S.time==='0'?'시간 제한 없음':S.time+'초';
+ const catT=S.cat==='all'?'🌈 전체':CATMAP[S.cat].icon+' '+CATMAP[S.cat].name;
+ const hintT=S.cat==='all'?(S.hint==='on'?' · 💡 힌트 자동':' · 힌트 없음'):'';
+ $('toastT1').textContent=ok?'✅ 링크를 복사했어요!':'⚠️ 자동 복사가 안 됐어요. 아래 주소를 직접 복사해 주세요';
+ $('toastT2').textContent=`${catT} · ${lenT} · ${S.qn}문제 · ${timeT}${hintT} · 🗣️ 말하기 모드 · 점수 없음`;
+ $('toastUrl').textContent=url;
+ $('toastT3').innerHTML=(location.protocol==='file:'?'<span class="warn">⚠️ 지금은 내 컴퓨터 파일 주소라 이 컴퓨터에서만 열려요. Vercel 주소에서 만들면 어디서든 열려요.</span><br>':'')+'PPT에서 글자나 도형을 고르고 Ctrl+K(하이퍼링크)에 붙여 넣으세요.<br>클리커 ▶ 다음: 진행 · ◀ 이전: 되돌리기 · B 또는 . : 멈춤 · F5: 전체화면';
+ $('toast').classList.add('on');
+};
+$('toastClose').onclick=()=>$('toast').classList.remove('on');
+$('toastOpen').onclick=()=>{location.href=$('toastUrl').textContent;};
+
+/* =================== 게임 시작 =================== */
+function startGame(){
+ SFX.start();
+ const o=PRESENT||S;
+ const nT=+o.teams;
+ G={present:!!PRESENT,total:+o.qn,idx:0,time:+o.time,mode:o.mode,len:o.len,cat:o.cat,hint:o.hint==='on'&&o.cat==='all',
+   teams:nT>=2?TEAMS.slice(0,nT).map(t=>({...t,score:0,words:[]})):null,
+   solo:{correct:0},used:new Set(),streakTeam:-1,streak:0,q:null};
+ show('game');
+ $('catTag').textContent=o.cat==='all'?'🌈 전체':CATMAP[o.cat].icon+' '+CATMAP[o.cat].name;
+ $('toast').classList.remove('on');
+ if(G.present){
+  document.body.classList.add('present');
+  $('legend').textContent='▶ 다음(PageDown): 진행 · ◀ 이전(PageUp): 되돌리기 · B 또는 . : 멈춤 · F5: 전체화면'+(G.hint?' · 💡 힌트는 시간이 절반 지나면 자동':'');
+  renderScore();showReady();return;
+ }
+ $('legend').textContent=(G.mode==='type'?'Enter 제출':(G.teams?'숫자 1~'+nT+' 팀 정답 · X 못 맞힘':'Space 정답 · X 못 맞힘'))+(G.hint?' · H 힌트':'')+' · → 다음 문제 · P 멈춤 · M 소리 · F 전체화면 · Esc 메뉴';
+ renderScore();
+ nextQuestion();
+}
+function renderScore(){
+ const sb=$('scoreboard');
+ if(G.present){sb.innerHTML='';return;}
+ if(G.teams){
+  const max=Math.max(...G.teams.map(t=>t.score));
+  sb.innerHTML=G.teams.map((t,i)=>`<div class="pill ${max>0&&t.score===max?'lead':''}" id="pill${i}" style="border-color:${t.color}"><span>${t.emo}</span><span>${t.name}</span><span class="sc">${t.score}</span><span class="streak" id="stk${i}"></span></div>`).join('');
+ }else{
+  sb.innerHTML=`<div class="pill" id="pill0" style="border-color:#ffd166"><span>⭐</span><span>맞힌 문제</span><span class="sc">${G.solo.correct}</span><span class="streak" id="stk0"></span></div>`;
+ }
+ if(G.streak>=3){const s=$('stk'+(G.teams?G.streakTeam:0));if(s){s.textContent='🔥 '+G.streak+'연속';s.style.display='block';}}
+}
+
+function showReady(){
+ state='ready';stopTimer();stage.classList.remove('danger');
+ $('progress').textContent=`1 / ${G.total}`;
+ $('golden').style.display='none';$('nextBtn').style.display='none';$('countInfo').textContent='';$('hintWrap').style.display='none';
+ setStatus('준비되면 ▶ 다음 버튼을 눌러요!','');
+ if(G.time>0){drawTimer(1,G.time);$('timerLbl').textContent=G.time+'초';}else{drawTimer(1,'∞');$('timerLbl').textContent='시간 제한 없음';}
+ const n=G.len==='mix'?3:+G.len;const box=$('cards');box.innerHTML='';
+ for(let i=0;i<n;i++){const f=makeFlip();box.appendChild(f);setFlip(f,'?');}
+ $('bottom').innerHTML='<div class="speakArea"><div class="presentHelp">🎤 초성게임을 시작해요!</div><div class="presentKeys">▶ 다음: 진행 · ◀ 이전: 되돌리기 · B: 멈춤</div></div>';
+}
+
+/* =================== 문제 만들기 =================== */
+function makeQuestion(){
+ const inCat=e=>G.cat==='all'||e.cats.has(G.cat);
+ const lens=G.len==='mix'?[2,3,4]:[+G.len];
+ const buildGroups=L=>{const m=new Map();ALL.forEach(e=>{if(e.w.length!==L||!inCat(e)||G.used.has(e.cho))return;m.set(e.cho,(m.get(e.cho)||0)+1);});return m;};
+ for(const th of [12,8,5,3,2,1]){
+  const order=[...lens].sort(()=>Math.random()-.5);
+  for(const L of order){
+   const c=[...buildGroups(L)].filter(([,n])=>n>=th).map(([k])=>k);
+   if(c.length>=3||(th<=3&&c.length)){
+    const k=c[Math.floor(Math.random()*c.length)];
+    const all=BYCHO.get(k);
+    const list=all.filter(inCat);
+    return {cho:k,list,answer:null,hintUsed:false};
+   }
+  }
+ }
+ return null;
+}
+
+/* =================== 문제 진행 =================== */
+async function nextQuestion(){
+ if(G.idx>=G.total){return showResult();}
+ const q=makeQuestion();
+ if(!q){return showResult();}
+ G.q=q;G.used.add(q.cho);
+ q.golden=!G.present&&G.total>=5&&(G.idx+1)%5===0;
+ state='spinning';
+ stage.classList.remove('danger');
+ $('progress').textContent=`${G.idx+1} / ${G.total}`;
+ $('golden').style.display=q.golden?'block':'none';
+ $('nextBtn').style.display='none';
+ $('countInfo').textContent='';
+ setStatus('초성을 뽑는 중…','');
+ $('hintWrap').style.display=G.hint?'block':'none';
+ $('hintBtn').disabled=true;$('hintText').textContent='';
+ if(G.time>0){drawTimer(1,G.time);$('timerLbl').textContent=G.time+'초';}else{drawTimer(1,'∞');$('timerLbl').textContent='시간 제한 없음';}
+ buildBottom();
+ const box=$('cards');box.innerHTML='';
+ const cards=[...q.cho].map(()=>{const f=makeFlip(q.golden?'gold':'');box.appendChild(f);setFlip(f,'');return f;});
+ G.cards=cards;
+ const tk=++spinToken;
+ await Promise.all(cards.map((c,i)=>spinCard(c,q.cho[i],1500+i*420,tk)));
+ if(tk!==spinToken||state!=='spinning')return;
+ await wait(250);
+ if(tk!==spinToken||state!=='spinning')return;
+ state='answering';
+ setStatus(q.golden?'✨ 황금 초성! 맞혀 보세요!':'이 초성으로 된 단어는?','');
+ $('hintBtn').disabled=false;
+ enableAnswer(true);
+ if(G.time>0)startTimer(G.time);
+ else if(G.present&&G.hint){clearTimeout(G.hintT);G.hintT=setTimeout(()=>{if(G.q===q&&state==='answering')useHint();},10000);}
+}
+function setStatus(t,cls){const s=$('status');s.textContent=t;s.className=cls||'';}
+
+/* ---------- 아래 영역 ---------- */
+function buildBottom(){
+ const b=$('bottom');
+ if(G.present){b.innerHTML='<div class="speakArea"><div class="presentHelp">🙋 손을 들고 말로 대답해요!</div><div class="presentKeys">▶ 다음: 정답 확인으로 · ◀ 이전: 시간 다시 재기</div></div>';return;}
+ if(G.mode==='type'){
+  b.innerHTML=`<div class="typeArea"><div class="typeRow"><input id="answer" autocomplete="off" spellcheck="false" placeholder="단어를 입력하세요" disabled><button class="bigbtn" id="submitBtn" disabled>확인</button></div><div id="feedback"></div><div class="subRow"><button class="ghost" id="acceptBtn">✔ 선생님 인정</button><button class="ghost" id="skipBtn">⏭ 넘기기 (정답 공개)</button></div></div>`;
+  const inp=$('answer');
+  inp.addEventListener('keydown',e=>{
+   if(e.key==='Enter'){if(e.isComposing||e.keyCode===229){pendingEnter=true;return;}e.preventDefault();submitAnswer();}
+   else if(e.key==='Escape'){e.preventDefault();openMenu();}
+  });
+  inp.addEventListener('compositionend',()=>{if(pendingEnter){pendingEnter=false;setTimeout(submitAnswer,0);}});
+  $('submitBtn').onclick=submitAnswer;
+  $('acceptBtn').onclick=()=>{if(state!=='answering'||!G.pendingWord)return;handleCorrect(G.pendingWord);};
+  $('skipBtn').onclick=()=>{if(state==='answering')noAnswer();};
+ }else{
+  let h='<div class="speakArea">';
+  if(G.teams){h+=G.teams.map((t,i)=>`<button class="speakBtn" data-team="${i}" style="background:${t.color}" disabled>${t.emo} ${t.name} 정답<small>숫자 ${i+1}</small></button>`).join('');}
+  else h+=`<button class="speakBtn" data-team="0" style="background:linear-gradient(#5be3a1,#06b37a)" disabled>⭕ 정답!<small>Space</small></button>`;
+  h+=`<button class="speakBtn" id="noBtn" style="background:linear-gradient(#ff8a9e,#ef476f)" disabled>❌ 아무도 못 맞힘<small>X</small></button>`;
+  h+=`<div class="speakHelp">손을 들고 말로 대답하면, 선생님이 버튼을 눌러 주세요</div></div>`;
+  b.innerHTML=h;
+  b.querySelectorAll('[data-team]').forEach(btn=>btn.onclick=()=>{if(state==='answering')handleCorrect(null,+btn.dataset.team);});
+  $('noBtn').onclick=()=>{if(state==='answering')noAnswer();};
+ }
+}
+function enableAnswer(on){
+ if(G.mode==='type'){
+  const inp=$('answer');if(!inp)return;inp.disabled=!on;$('submitBtn').disabled=!on;
+  if(on){inp.value='';inp.focus();}else inp.blur();
+  if(!on){$('acceptBtn').style.display='none';}
+ }else{
+  document.querySelectorAll('.speakBtn').forEach(b=>b.disabled=!on);
+ }
+}
+
+/* ---------- 타자 모드 제출 ---------- */
+function submitAnswer(){
+ if(state!=='answering')return;
+ const now=performance.now();if(now-lastSubmit<200)return;lastSubmit=now;
+ const inp=$('answer');const w=inp.value.replace(/\s/g,'');
+ if(!w)return;
+ const fb=$('feedback');
+ const c=choOf(w);
+ if(c!==G.q.cho){
+  SFX.wrong();fb.textContent=`앗! "${w}"는 초성이 달라요`;shake(inp);inp.value='';$('acceptBtn').style.display='none';return;
+ }
+ const de=DICT.get(w);
+ if(de&&(G.cat==='all'||de.cats.has(G.cat))){handleCorrect(w);return;}
+ if(de){SFX.wrong();fb.textContent=`"${w}"는 '${CATMAP[G.cat].name}' 주제가 아니에요`;G.pendingWord=w;$('acceptBtn').style.display='inline-block';shake(inp);inp.select();return;}
+ SFX.wrong();fb.textContent=`"${w}"는 단어장에 없어요`;G.pendingWord=w;$('acceptBtn').style.display='inline-block';shake(inp);inp.select();
+}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');}
+
+/* ---------- 정답 처리 ---------- */
+function handleCorrect(word,team){
+ stopTimer();stage.classList.remove('danger');
+ state='resolved';enableAnswer(false);
+ const q=G.q;q.answer=word||null;
+ SFX.correct();confetti(q.golden?220:140);
+ G.cards.forEach(c=>{c.classList.remove('win');void c.offsetWidth;c.classList.add('win');});
+ setStatus(word?`🎉 정답! "${word}"`:'🎉 정답!','ok');
+ if(G.mode==='type'&&$('feedback'))$('feedback').textContent='';
+ if(G.teams&&team===undefined){state='picking';setTimeout(openPicker,700);return;}
+ award(team===undefined?0:team);
+}
+function award(t){
+ const q=G.q;
+ if(G.teams){
+  let pts=q.hintUsed?5:10;if(q.golden)pts*=2;
+  if(G.streakTeam===t)G.streak++;else{G.streakTeam=t;G.streak=1;}
+  let bonus=G.streak>=3?5:0;
+  G.teams[t].score+=pts+bonus;
+  if(q.answer)G.teams[t].words.push(q.answer);
+  renderScore();
+  popup('pill'+t,'+'+(pts+bonus)+(bonus?' 🔥':''));
+ }else{
+  G.solo.correct++;G.streak=G.streakTeam===0?G.streak+1:1;G.streakTeam=0;
+  renderScore();popup('pill0','+1');
+ }
+ state='resolved';
+ setTimeout(readyReveal,900);
+}
+function noAnswer(){
+ stopTimer();stage.classList.remove('danger');state='resolved';enableAnswer(false);
+ G.streak=0;G.streakTeam=-1;renderScore();
+ SFX.timeover();setStatus('정답을 공개할게요!','bad');setTimeout(readyReveal,600);
+}
+function onTimeout(){
+ if(state!=='answering')return;
+ state='resolved';enableAnswer(false);stage.classList.remove('danger');
+ G.streak=0;G.streakTeam=-1;renderScore();
+ SFX.timeover();setStatus('⏰ 땡! 시간 끝!','bad');
+ stage.animate([{filter:'brightness(1.6)'},{filter:'brightness(1)'}],{duration:400});
+ setTimeout(readyReveal,800);
+}
+function popup(anchorId,txt){
+ const a=$(anchorId);if(!a)return;
+ const tb=$('topbar');
+ const p=document.createElement('div');p.className='popup';p.textContent=txt;
+ p.style.left=(tb.offsetLeft+a.offsetLeft+20)+'px';p.style.top=(tb.offsetTop+a.offsetTop+a.offsetHeight+6)+'px';
+ stage.appendChild(p);setTimeout(()=>p.remove(),1300);
+}
+
+/* ---------- 팀 선택 ---------- */
+function openPicker(){
+ $('pickRow').innerHTML=G.teams.map((t,i)=>`<button class="teamBtn" data-t="${i}" style="background:${t.color}">${t.emo} ${t.name}<small>숫자 ${i+1}</small></button>`).join('');
+ $('pickRow').querySelectorAll('.teamBtn').forEach(b=>b.onclick=()=>pickTeam(+b.dataset.t));
+ $('pickOv').classList.add('on');
+}
+function pickTeam(t){if(state!=='picking')return;$('pickOv').classList.remove('on');SFX.pop();award(t);}
+
+/* ---------- 정답 보기 대기 ---------- */
+function readyReveal(){
+ if(state==='end')return;
+ const q=G.q;
+ state='await';
+ const total=q.list.length;
+ $('countInfo').textContent=`📚 만들 수 있는 단어 ${total}개`;
+ $('bottom').innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:22px;padding-top:70px"><button class="bigbtn" id="revealBtn" style="height:150px;font-size:60px;padding:0 80px;background:linear-gradient(#ffd166,#f4a300);color:#1a2244;box-shadow:0 10px 0 #b07d10">👀 정답 보기</button><div style="font-size:28px;color:#8f9bd0;font-weight:700">${G.present?'▶ 다음 버튼':'Enter 또는 Space'}</div></div>`;
+ $('revealBtn').onclick=reveal;
+ const last=G.idx+1>=G.total;
+ $('nextBtn').textContent=last?'결과 보기 🏆':'다음 문제 →';
+ $('nextBtn').style.display='block';
+}
+/* ---------- 단어 공개 ---------- */
+function reveal(){
+ if(state!=='await')return;
+ SFX.pop();
+ const q=G.q;
+ let list=q.list.map(e=>({w:e.w,cat:e.cat}));
+ if(q.answer){
+  const i=list.findIndex(e=>e.w===q.answer);
+  if(i>=20||i<0){if(i>=0)list.splice(i,1);list.unshift({w:q.answer,cat:DICT.get(q.answer)?.cat||null});}
+ }
+ const total=Math.max(q.list.length,list.length);
+ list=list.slice(0,20);
+ $('countInfo').textContent=`📚 만들 수 있는 단어 ${total}개`+(total>20?' 중 20개':'');
+ const b=$('bottom');b.innerHTML='<div id="grid"></div>';
+ const g=$('grid');
+ list.forEach((e,i)=>{
+  const d=document.createElement('div');d.className='wcard'+(e.w===q.answer?' hit':'');
+  const ic=G.cat!=='all'?G.cat:e.cat;d.innerHTML=(ic?`<i>${CATMAP[ic].icon}</i>`:'')+e.w;
+  d.style.animationDelay=(i*70)+'ms';
+  d.onclick=()=>{d.classList.toggle('hit');SFX.pop();};
+  g.appendChild(d);
+  requestAnimationFrame(()=>d.classList.add('show'));
+  setTimeout(()=>SFX.pop(),i*70);
+ });
+ const last=G.idx+1>=G.total;
+ $('nextBtn').textContent=last?'결과 보기 🏆':'다음 문제 →';
+ setTimeout(()=>{$('nextBtn').style.display='block';},Math.min(list.length*70,900));
+ state='revealed';
+}
+$('nextBtn').onclick=()=>goNext();
+function goNext(){if(state!=='revealed'&&state!=='await')return;SFX.pop();G.idx++;nextQuestion();}
+
+/* ---------- 프레젠테이션 모드 진행 ---------- */
+function presentDone(){
+ if(state!=='answering')return;
+ stopTimer();clearTimeout(G.hintT);stage.classList.remove('danger');
+ SFX.pop();setStatus('정답을 확인해 볼까요?','ok');readyReveal();
+}
+function presentBack(){
+ if(state==='answering'){if(G.time>0){SFX.beep();startTimer(G.time);setStatus('⏱ 시간을 다시 재요!','');}}
+ else if(state==='await'){
+  SFX.beep();state='answering';$('nextBtn').style.display='none';$('countInfo').textContent='';
+  buildBottom();setStatus('다시 생각해 봐요!','');if(G.time>0)startTimer(G.time);
+ }
+ else if(state==='revealed'){SFX.pop();readyReveal();}
+}
+function presentKey(e){
+ const k=e.key,c=e.code;
+ if(k==='F5'){e.preventDefault();toggleFS();return;}
+ if(e.repeat)return;
+ const NEXT=['PageDown','ArrowRight','ArrowDown','Enter',' ','Spacebar'].includes(k);
+ const BACK=['PageUp','ArrowLeft','ArrowUp','Backspace'].includes(k);
+ if(NEXT||BACK)e.preventDefault();
+ if(c==='KeyF'){toggleFS();return;}
+ if(c==='KeyM'){toggleMute();return;}
+ if(c==='KeyB'||c==='Period'||c==='KeyP'||k==='.'){if(['spinning','answering','resolved','await','revealed'].includes(state))setPause(!paused);return;}
+ if(paused){if(NEXT)setPause(false);return;}
+ if(c==='KeyH'){useHint();return;}
+ if(NEXT){
+  if(state==='ready')nextQuestion();
+  else if(state==='answering')presentDone();
+  else if(state==='await')reveal();
+  else if(state==='revealed')goNext();
+  else if(state==='end')startGame();
+  return;
+ }
+ if(BACK)presentBack();
+}
+
+/* ---------- 힌트 ---------- */
+$('hintBtn').onclick=useHint;
+function useHint(){
+ if(!G.hint||state!=='answering'||G.q.hintUsed)return;
+ G.q.hintUsed=true;SFX.pop();
+ const cnt={};G.q.list.forEach(e=>cnt[e.cat]=(cnt[e.cat]||0)+1);
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([c])=>CATMAP[c].icon+' '+CATMAP[c].name);
+ $('hintText').innerHTML='힌트!<br>'+top.join(', ')+'<br>단어가 있어요';
+ $('hintBtn').disabled=true;
+ if(G.teams)$('hintText').innerHTML+='<br><small style="font-size:22px;color:#8f9bd0">(점수 절반)</small>';
+}
+
+/* =================== 타이머 =================== */
+const T={left:0,total:0,last:0,run:false,lastSec:null,gen:0};
+function startTimer(sec){T.total=sec*1000;T.left=T.total;T.last=performance.now();T.run=true;T.lastSec=null;const g=++T.gen;const loop=()=>{if(!T.run||g!==T.gen)return;tickTimer();if(T.run&&g===T.gen)requestAnimationFrame(loop);};requestAnimationFrame(loop);}
+function stopTimer(){T.run=false;}
+function tickTimer(){
+ if(!T.run)return;
+ const now=performance.now();
+ if(!paused)T.left-=now-T.last;
+ T.last=now;
+ const left=Math.max(0,T.left);
+ drawTimer(left/T.total,Math.ceil(left/1000));
+ const sec=Math.ceil(left/1000);
+ if(sec!==T.lastSec&&left>0){if(sec<=3)SFX.beep();T.lastSec=sec;}
+ stage.classList.toggle('danger',left<=3000&&left>0);
+ if(G&&G.present&&G.hint&&G.q&&!G.q.hintUsed&&state==='answering'&&left<=T.total/2)useHint();
+ if(T.left<=0){T.run=false;onTimeout();return;}
+}
+function drawTimer(frac,num){
+ const ring=$('ring');ring.style.strokeDashoffset=703.7*(1-frac);
+ ring.style.stroke=frac>.6?'#06d6a0':frac>.3?'#ffd166':'#ef476f';
+ $('timerNum').textContent=num;
+}
+
+/* =================== 결과 =================== */
+function showResult(){
+ state='end';stopTimer();stage.classList.remove('danger');show('result');
+ SFX.fanfare();setTimeout(()=>confetti(260),300);
+ const pod=$('podium'),solo=$('soloRes'),oth=$('others');pod.innerHTML='';solo.innerHTML='';oth.textContent='';
+ if(G.present){solo.innerHTML=`<div class="big">🎉 ${G.total}문제 끝!</div><div style="font-size:52px;font-weight:800;margin-top:40px;color:#cfd8ff">모두 수고했어요!</div><div class="presentKeys" style="margin-top:50px">▶ 다음: 다시 하기</div>`;return;}
+ if(G.teams){
+  const sorted=G.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);
+  const rankOf=t=>1+sorted.filter(x=>x.score>t.score).length;
+  const order=[sorted[1],sorted[0],sorted[2]].filter(Boolean);
+  const hts={1:300,2:210,3:150};
+  const cols={1:'linear-gradient(#ffd166,#e0a52a)',2:'linear-gradient(#d9e2ff,#9aa8d8)',3:'linear-gradient(#f4a261,#c47234)'};
+  order.forEach((t,k)=>{
+   const r=rankOf(t),pos=t===sorted[0]?1:t===sorted[1]?2:3;
+   const d=document.createElement('div');d.className='pod';
+   d.innerHTML=`<div class="emo">${t.emo}</div><div class="nm">${t.name}</div><div class="pts">${t.score}점</div><div class="blk" style="height:${hts[pos]}px;background:${cols[pos]};animation-delay:${(3-pos)*.25}s">${r}등</div><div class="wl">${t.words.slice(0,6).join(' · ')}</div>`;
+   pod.appendChild(d);
+  });
+  if(sorted[3])oth.textContent=`${rankOf(sorted[3])}등 ${sorted[3].emo} ${sorted[3].name} ${sorted[3].score}점`;
+ }else{
+  const n=G.total,m=G.solo.correct,st=n?Math.round(m/n*3):0;
+  solo.innerHTML=`<div class="big">${n}문제 중 <span style="color:#ffd166">${m}개</span> 정답!</div><div class="stars">${'⭐'.repeat(st)}${'☆'.repeat(3-st)}</div><div style="font-size:44px;font-weight:800;margin-top:30px;color:#cfd8ff">${st===3?'완벽해요! 초성 박사!':st===2?'아주 잘했어요!':st===1?'좋아요! 다음엔 더 많이!':'괜찮아요, 다시 도전!'}</div>`;
+ }
+}
+$('againBtn').onclick=()=>{SFX.init();startGame();};
+$('homeBtn').onclick=()=>enterSetup();
+
+/* =================== 멈춤 · 메뉴 · 소리 =================== */
+function setPause(on){if(state==='setup'||state==='end')return;paused=on;$('pauseOv').classList.toggle('on',on);if(!on&&G.mode==='type'&&state==='answering')$('answer').focus();}
+$('pauseBtn').onclick=()=>setPause(true);
+$('resumeBtn').onclick=()=>setPause(false);
+function openMenu(){if(state==='setup')return;paused=true;$('menuOv').classList.add('on');}
+function closeMenu(){$('menuOv').classList.remove('on');paused=false;if(G&&G.mode==='type'&&state==='answering')$('answer').focus();}
+$('menuBtn').onclick=openMenu;
+$('menuNo').onclick=closeMenu;
+$('menuYes').onclick=()=>{$('menuOv').classList.remove('on');$('pickOv').classList.remove('on');$('pauseOv').classList.remove('on');paused=false;spinToken++;enterSetup();};
+function toggleMute(){SFX.muted=!SFX.muted;$('muteBtn').textContent=SFX.muted?'🔇':'🔊';}
+$('muteBtn').onclick=toggleMute;
+
+/* =================== 키보드 =================== */
+document.addEventListener('keydown',e=>{
+ SFX.init();
+ const inInput=e.target&&e.target.id==='answer';
+ if(inInput)return;
+ const c=e.code;
+ if($('menuOv').classList.contains('on')){if(c==='Escape')closeMenu();if(c==='Enter')$('menuYes').click();return;}
+ if(PRESENT&&G&&G.present){presentKey(e);return;}
+ if(state==='setup'&&c==='Escape'&&$('toast').classList.contains('on')){$('toast').classList.remove('on');return;}
+ if($('pauseOv').classList.contains('on')){if(c==='KeyP'||c==='Space'||c==='Escape'){e.preventDefault();setPause(false);}return;}
+ if(c==='KeyF'){toggleFS();return;}
+ if(c==='KeyM'){toggleMute();return;}
+ if(state==='setup'){if(c==='Enter'){startGame();}return;}
+ if(state==='end'){if(c==='Enter')startGame();if(c==='Escape')enterSetup();return;}
+ if(c==='Escape'){openMenu();return;}
+ if(c==='KeyP'){setPause(true);return;}
+ if(state==='picking'){const m=c.match(/^(?:Digit|Numpad)([1-4])$/);if(m&&+m[1]<=G.teams.length)pickTeam(+m[1]-1);return;}
+ if(state==='answering'){
+  if(c==='KeyH'){useHint();return;}
+  if(G.mode==='speak'){
+   if(!G.teams&&c==='Space'){e.preventDefault();handleCorrect(null,0);return;}
+   const m=c.match(/^(?:Digit|Numpad)([1-4])$/);
+   if(G.teams&&m&&+m[1]<=G.teams.length){handleCorrect(null,+m[1]-1);return;}
+   if(c==='KeyX'){noAnswer();return;}
+  }else if(c==='Enter'||c==='Space'){e.preventDefault();$('answer').focus();}
+  return;
+ }
+ if(state==='await'){if(c==='Enter'||c==='Space'){e.preventDefault();reveal();}else if(c==='ArrowRight'){e.preventDefault();goNext();}return;}
+ if(state==='revealed'&&(c==='ArrowRight'||c==='Enter'||c==='Space')){e.preventDefault();goNext();}
+});
+document.addEventListener('pointerdown',()=>SFX.init(),{once:false});
+
+/* =================== 색종이 =================== */
+const cv=$('confetti'),cx=cv.getContext('2d');let parts=[],confRun=false;
+function confetti(n){
+ const cols=['#ffd166','#ef476f','#06d6a0','#4cc9f0','#ff9f1c','#b388ff','#fff'];
+ for(let i=0;i<n;i++)parts.push({x:960+(Math.random()-.5)*500,y:360,vx:(Math.random()-.5)*26,vy:-Math.random()*22-8,s:8+Math.random()*12,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[i%cols.length],life:0});
+ if(!confRun){confRun=true;requestAnimationFrame(drawConf);}
+}
+function drawConf(){
+ cx.clearRect(0,0,1920,1080);
+ parts.forEach(p=>{p.vy+=.55;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life++;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore();});
+ parts=parts.filter(p=>p.y<1150&&p.life<400);
+ if(parts.length)requestAnimationFrame(drawConf);else{confRun=false;cx.clearRect(0,0,1920,1080);}
+}
+
+/* 시작 */
+if(PRESENT)startGame();else enterSetup();
+</script>
+</body>
+</html>
