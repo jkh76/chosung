@@ -403,7 +403,7 @@ function showReady(){
  state='ready';stopTimer();stage.classList.remove('danger');
  $('progress').textContent=`1 / ${G.total}`;
  $('golden').style.display='none';$('nextBtn').style.display='none';$('countInfo').textContent='';$('hintWrap').style.display='none';
- setStatus('준비되면 ▶ 다음 버튼을 눌러요!','');
+ setStatus(document.fullscreenElement?'준비되면 ▶ 다음 버튼을 눌러요!':'▶ 다음 버튼을 누르면 전체화면으로 시작해요!','');
  if(G.time>0){drawTimer(1,G.time);$('timerLbl').textContent=G.time+'초';}else{drawTimer(1,'∞');$('timerLbl').textContent='시간 제한 없음';}
  const n=G.len==='mix'?3:+G.len;const box=$('cards');box.innerHTML='';
  for(let i=0;i<n;i++){const f=makeFlip();box.appendChild(f);setFlip(f,'?');}
@@ -636,6 +636,11 @@ function presentBack(){
  }
  else if(state==='revealed'){SFX.pop();readyReveal();}
 }
+// 프레젠테이션 모드: 첫 조작(클리커 버튼·클릭) 때 전체화면으로 전환
+// (브라우저는 페이지가 열리자마자 전체화면이 되는 것을 막기 때문에 첫 조작을 기다려요)
+let fsAuto=false;
+function autoFS(){if(fsAuto||!G||!G.present)return;fsAuto=true;if(!document.fullscreenElement){try{const r=document.documentElement.requestFullscreen?.();if(r)r.then(lockLandscape).catch(()=>{fsAuto=false;});}catch(e){fsAuto=false;}}}
+document.addEventListener('pointerdown',()=>autoFS());
 function presentNext(){
  if(paused){setPause(false);return;}
  if(state==='ready')nextQuestion();
@@ -652,6 +657,7 @@ function presentPause(){if(['spinning','answering','resolved','await','revealed'
 });
 function presentKey(e){
  const k=e.key,c=e.code;
+ if(k!=='F5'&&k!=='Escape'&&c!=='KeyF')autoFS();
  if(k==='F5'){e.preventDefault();toggleFS();return;}
  if(e.repeat)return;
  const NEXT=['PageDown','ArrowRight','ArrowDown','Enter',' ','Spacebar'].includes(k);
