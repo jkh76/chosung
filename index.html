@@ -163,6 +163,12 @@ body.present #pctl{display:flex}
 .accItem i{font-style:normal;font-size:22px;margin-right:6px}
 .accItem b{color:#ef476f;margin-left:10px;font-size:26px}
 .accEmpty{font-size:32px;color:#8f9bd0;font-weight:700;margin-bottom:30px}
+#teamOv .panel{min-width:1100px}
+.tnRow{display:flex;align-items:center;gap:20px;margin:0 auto 18px;width:900px}
+.tnRow .emo{font-size:64px;width:90px;text-align:center}
+.tnRow input{flex:1;height:96px;font-size:48px;font-weight:900;text-align:center;border-radius:24px;border:5px solid #34488a;background:#fdf7e6;color:#1b2347;outline:none;font-family:inherit;user-select:text;-webkit-user-select:text}
+.tnRow input:focus{box-shadow:0 0 0 6px rgba(255,209,102,.35)}
+.tnHelp{font-size:26px;color:#8f9bd0;font-weight:700;margin:-14px 0 28px}
 .resBtns{position:absolute;bottom:60px;left:0;right:0;display:flex;gap:30px;justify-content:center}
 </style>
 </head>
@@ -230,6 +236,16 @@ body.present #pctl{display:flex}
   </section>
 
   <!-- 오버레이 -->
+  <div class="overlay" id="teamOv"><div class="panel">
+    <h2>👥 팀 이름을 정해요</h2>
+    <div class="tnHelp">비워 두면 기본 이름으로 해요 · 최대 8글자 · Enter: 다음 칸 / 마지막 칸에서 시작</div>
+    <div id="tnList"></div>
+    <div class="row" style="margin-top:30px">
+      <button class="bigbtn" id="tnStart" style="height:110px;background:linear-gradient(#ff8a5b,#ef476f);box-shadow:0 8px 0 #a52a4a">게임 시작!</button>
+      <button class="ghost" id="tnReset">기본 이름으로</button>
+      <button class="ghost" id="tnCancel">취소</button>
+    </div>
+  </div></div>
   <div class="overlay" id="pickOv"><div class="panel"><h2>어느 팀이 맞혔나요?</h2><div class="row" id="pickRow"></div></div></div>
   <div class="overlay" id="pauseOv"><div class="panel"><h2>⏸ 잠깐 멈춤</h2><div class="row"><button class="bigbtn" id="resumeBtn" style="height:110px">▶ 계속하기</button></div></div></div>
   <div class="overlay" id="menuOv"><div class="panel"><h2>처음 화면으로 갈까요?</h2><div class="row"><button class="bigbtn" id="menuYes" style="height:110px;background:linear-gradient(#ff8a5b,#ef476f);box-shadow:0 8px 0 #a52a4a">네, 처음으로</button><button class="bigbtn" id="menuNo" style="height:110px">계속하기</button></div></div></div>
@@ -354,6 +370,11 @@ async function spinCard(card,target,total,token){
 
 /* =================== 상태 =================== */
 const TEAMS=[{name:'호랑이',emo:'🐯',color:'#ff9f1c'},{name:'토끼',emo:'🐰',color:'#ff70a6'},{name:'고래',emo:'🐳',color:'#4cc9f0'},{name:'독수리',emo:'🦅',color:'#06d6a0'}];
+// 선생님이 입력한 팀 이름 (브라우저에 저장, 빈 칸이면 기본 이름)
+let TEAM_NAMES=['','','',''];
+try{const t=JSON.parse(localStorage.getItem('chosungTeamNames')||'null');if(Array.isArray(t))TEAM_NAMES=[0,1,2,3].map(i=>typeof t[i]==='string'?t[i]:'');}catch(e){}
+const cleanName=v=>String(v||'').replace(/[<>&"'`]/g,'').trim().slice(0,8);
+const teamName=i=>cleanName(TEAM_NAMES[i])||TEAMS[i].name;
 let S={len:'2',time:'5',mode:'type',qn:'10',teams:'0',hint:'on',cat:'all'};
 try{const s=JSON.parse(localStorage.getItem('chosungSettings')||'null');if(s)S=Object.assign(S,s);}catch(e){}
 let G=null; // 게임 진행 정보
@@ -390,7 +411,32 @@ async function animLogo(){const tk=++spinToken;logoCards.forEach(c=>setFlip(c,''
 function enterSetup(){if(PRESENT){PRESENT=null;document.body.classList.remove('present');try{history.replaceState(null,'',location.pathname);}catch(e){}}state='setup';stopTimer();show('setup');stage.classList.remove('danger');animLogo();}
 $('logo').addEventListener('click',()=>{SFX.init();animLogo();});
 $('fsBtn').onclick=()=>toggleFS();
-$('startBtn').onclick=()=>{SFX.init();startGame();};
+$('startBtn').onclick=()=>{SFX.init();beginFromSetup();};
+/* ---------- 팀 이름 입력 ---------- */
+function beginFromSetup(){if(+S.teams>=2)openTeamNames();else startGame();}
+function openTeamNames(){
+ const n=+S.teams;
+ $('tnList').innerHTML=TEAMS.slice(0,n).map((t,i)=>`<div class="tnRow"><span class="emo">${t.emo}</span><input id="tn${i}" maxlength="8" autocomplete="off" spellcheck="false" placeholder="${t.name}" style="border-color:${t.color}"></div>`).join('');
+ TEAMS.slice(0,n).forEach((t,i)=>{
+  const inp=$('tn'+i);inp.value=cleanName(TEAM_NAMES[i]);
+  inp.addEventListener('keydown',e=>{
+   if(e.key==='Enter'){if(e.isComposing||e.keyCode===229)return;e.preventDefault();if(i<n-1)$('tn'+(i+1)).focus();else teamNamesDone();}
+   else if(e.key==='Escape'){e.preventDefault();closeTeamNames();}
+  });
+ });
+ $('teamOv').classList.add('on');
+ setTimeout(()=>{const f=$('tn0');if(f){f.focus();f.select();}},50);
+}
+function closeTeamNames(){$('teamOv').classList.remove('on');}
+function teamNamesDone(){
+ const n=+S.teams;
+ for(let i=0;i<n;i++)TEAM_NAMES[i]=cleanName($('tn'+i).value);
+ try{localStorage.setItem('chosungTeamNames',JSON.stringify(TEAM_NAMES));}catch(e){}
+ closeTeamNames();SFX.init();startGame();
+}
+$('tnStart').onclick=()=>teamNamesDone();
+$('tnCancel').onclick=()=>{SFX.pop();closeTeamNames();};
+$('tnReset').onclick=()=>{SFX.pop();for(let i=0;i<+S.teams;i++)$('tn'+i).value='';$('tn0').focus();};
 function presentURL(){const p=new URLSearchParams({present:'1',len:S.len,time:S.time,qn:S.qn,cat:S.cat,hint:S.hint});return 'https://chosung.vercel.app/?'+p.toString();}
 async function copyText(t){
  try{await navigator.clipboard.writeText(t);return true;}catch(e){}
@@ -418,7 +464,7 @@ function startGame(){
  const o=PRESENT||S;
  const nT=+o.teams;
  G={present:!!PRESENT,total:+o.qn,idx:0,time:+o.time,mode:o.mode,len:o.len,cat:o.cat,hint:o.hint==='on'&&o.cat==='all',
-   teams:nT>=2?TEAMS.slice(0,nT).map(t=>({...t,score:0,words:[]})):null,
+   teams:nT>=2?TEAMS.slice(0,nT).map((t,i)=>({...t,name:teamName(i),score:0,words:[]})):null,
    solo:{correct:0},used:new Set(),streakTeam:-1,streak:0,q:null};
  show('game');
  $('catTag').textContent=o.cat==='all'?'🌈 전체':CATMAP[o.cat].icon+' '+CATMAP[o.cat].name;
@@ -848,6 +894,7 @@ document.addEventListener('keydown',e=>{
  SFX.init();
  const inInput=e.target&&e.target.id==='answer';
  if(inInput)return;
+ if($('teamOv').classList.contains('on'))return;
  const c=e.code;
  if($('confirmOv').classList.contains('on')){
   if(e.repeat)return;
@@ -862,7 +909,7 @@ document.addEventListener('keydown',e=>{
  if($('pauseOv').classList.contains('on')){if(c==='KeyP'||c==='Space'||c==='Escape'){e.preventDefault();setPause(false);}return;}
  if(c==='KeyF'){toggleFS();return;}
  if(c==='KeyM'){toggleMute();return;}
- if(state==='setup'){if(c==='Enter'){startGame();}return;}
+ if(state==='setup'){if(c==='Enter'){beginFromSetup();}return;}
  if(state==='end'){if(c==='Enter')startGame();if(c==='Escape')enterSetup();return;}
  if(c==='Escape'){openMenu();return;}
  if(c==='KeyP'){setPause(true);return;}
