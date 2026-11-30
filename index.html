@@ -147,7 +147,10 @@ button{font-family:inherit;cursor:pointer}
 .toast .row{display:flex;gap:20px;justify-content:center;margin-top:20px}
 .presentHelp{font-size:60px;font-weight:900;color:#ffe39a;text-align:center;width:100%}
 .presentKeys{font-size:30px;color:#8f9bd0;font-weight:700;margin-top:26px;text-align:center;width:100%}
-body.present #scoreboard{visibility:hidden}
+body.present:not(.pteams) #scoreboard{visibility:hidden}
+.teamBtn.hl{box-shadow:0 0 0 8px #fff,0 0 40px rgba(255,255,255,.7);transform:scale(1.08)}
+.teamBtn{transition:transform .12s}
+#pickHelp{font-size:28px;color:#8f9bd0;font-weight:700;margin-top:30px;display:none}
 #pctl{position:absolute;right:12px;top:640px;display:none;flex-direction:column;gap:14px;z-index:30;opacity:.28;transition:opacity .2s}
 #pctl:hover{opacity:.95}
 body.present #pctl{display:flex}
@@ -246,7 +249,7 @@ body.present #pctl{display:flex}
       <button class="ghost" id="tnCancel">취소</button>
     </div>
   </div></div>
-  <div class="overlay" id="pickOv"><div class="panel"><h2>어느 팀이 맞혔나요?</h2><div class="row" id="pickRow"></div></div></div>
+  <div class="overlay" id="pickOv"><div class="panel"><h2>어느 팀이 맞혔나요?</h2><div class="row" id="pickRow"></div><div id="pickHelp">◀ 이전: 고르기 · ▶ 다음: 확정 · 숫자키로 바로 선택</div></div></div>
   <div class="overlay" id="pauseOv"><div class="panel"><h2>⏸ 잠깐 멈춤</h2><div class="row"><button class="bigbtn" id="resumeBtn" style="height:110px">▶ 계속하기</button></div></div></div>
   <div class="overlay" id="menuOv"><div class="panel"><h2>처음 화면으로 갈까요?</h2><div class="row"><button class="bigbtn" id="menuYes" style="height:110px;background:linear-gradient(#ff8a5b,#ef476f);box-shadow:0 8px 0 #a52a4a">네, 처음으로</button><button class="bigbtn" id="menuNo" style="height:110px">계속하기</button></div></div></div>
   <div class="overlay" id="confirmOv"><div class="panel">
@@ -382,7 +385,7 @@ let G=null; // 게임 진행 정보
 let PRESENT=null;
 (()=>{const q=new URLSearchParams(location.search);if(q.get('present')!=='1')return;
  const pick=(k,ok,d)=>{const v=q.get(k);return ok.includes(v)?v:d;};
- PRESENT={len:pick('len',['2','3','4','mix'],'2'),time:pick('time',['3','5','10','0'],'5'),qn:pick('qn',['1','3','5','10'],'5'),cat:pick('cat',['all',...SHOWCATS.map(c=>c.id)],'all'),hint:pick('hint',['on','off'],'on'),mode:'speak',teams:'0'};})();
+ PRESENT={len:pick('len',['2','3','4','mix'],'2'),time:pick('time',['3','5','10','0'],'5'),qn:pick('qn',['1','3','5','10'],'5'),cat:pick('cat',['all',...SHOWCATS.map(c=>c.id)],'all'),hint:pick('hint',['on','off'],'on'),mode:'speak',teams:pick('teams',['0','2','3','4'],'0'),names:[1,2,3,4].map(i=>cleanName(q.get('t'+i)))};})();
 let state='setup',paused=false,spinToken=0,lastSubmit=0,pendingEnter=false;
 const $=id=>document.getElementById(id);
 const stage=$('stage');
@@ -408,13 +411,15 @@ refreshChips();
 const logoCards=[...'ㅊㅅㄱㅇ'].map(()=>{const f=makeFlip('small');$('logo').appendChild(f);return f;});
 let logoTimer=null;
 async function animLogo(){const tk=++spinToken;logoCards.forEach(c=>setFlip(c,''));await Promise.all(logoCards.map((c,i)=>spinCard(c,'ㅊㅅㄱㅇ'[i],900+i*300,tk)));}
-function enterSetup(){if(PRESENT){PRESENT=null;document.body.classList.remove('present');try{history.replaceState(null,'',location.pathname);}catch(e){}}state='setup';stopTimer();show('setup');stage.classList.remove('danger');animLogo();}
+function enterSetup(){if(PRESENT){PRESENT=null;document.body.classList.remove('present','pteams');try{history.replaceState(null,'',location.pathname);}catch(e){}}state='setup';stopTimer();show('setup');stage.classList.remove('danger');animLogo();}
 $('logo').addEventListener('click',()=>{SFX.init();animLogo();});
 $('fsBtn').onclick=()=>toggleFS();
 $('startBtn').onclick=()=>{SFX.init();beginFromSetup();};
 /* ---------- 팀 이름 입력 ---------- */
 function beginFromSetup(){if(+S.teams>=2)openTeamNames();else startGame();}
-function openTeamNames(){
+let tnMode='start';
+function openTeamNames(mode){
+ tnMode=mode||'start';$('tnStart').textContent=tnMode==='link'?'🔗 링크 만들기':'게임 시작!';
  const n=+S.teams;
  $('tnList').innerHTML=TEAMS.slice(0,n).map((t,i)=>`<div class="tnRow"><span class="emo">${t.emo}</span><input id="tn${i}" maxlength="8" autocomplete="off" spellcheck="false" placeholder="${t.name}" style="border-color:${t.color}"></div>`).join('');
  TEAMS.slice(0,n).forEach((t,i)=>{
@@ -432,29 +437,31 @@ function teamNamesDone(){
  const n=+S.teams;
  for(let i=0;i<n;i++)TEAM_NAMES[i]=cleanName($('tn'+i).value);
  try{localStorage.setItem('chosungTeamNames',JSON.stringify(TEAM_NAMES));}catch(e){}
- closeTeamNames();SFX.init();startGame();
+ closeTeamNames();SFX.init();
+ if(tnMode==='link')makePresentLink();else startGame();
 }
 $('tnStart').onclick=()=>teamNamesDone();
 $('tnCancel').onclick=()=>{SFX.pop();closeTeamNames();};
 $('tnReset').onclick=()=>{SFX.pop();for(let i=0;i<+S.teams;i++)$('tn'+i).value='';$('tn0').focus();};
-function presentURL(){const p=new URLSearchParams({present:'1',len:S.len,time:S.time,qn:S.qn,cat:S.cat,hint:S.hint});return 'https://chosung.vercel.app/?'+p.toString();}
+function presentURL(){const p=new URLSearchParams({present:'1',len:S.len,time:S.time,qn:S.qn,cat:S.cat,hint:S.hint});const n=+S.teams;if(n>=2){p.set('teams',String(n));for(let i=0;i<n;i++){const v=cleanName(TEAM_NAMES[i]);if(v)p.set('t'+(i+1),v);}}return 'https://chosung.vercel.app/?'+p.toString();}
 async function copyText(t){
  try{await navigator.clipboard.writeText(t);return true;}catch(e){}
  try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok;}catch(e){return false;}
 }
-$('presentBtn').onclick=async()=>{
- SFX.init();SFX.pop();
+$('presentBtn').onclick=()=>{SFX.init();SFX.pop();if(+S.teams>=2)openTeamNames('link');else makePresentLink();};
+async function makePresentLink(){
  const url=presentURL();const ok=await copyText(url);
  const lenT=S.len==='mix'?'글자 수 섞기':S.len+'글자';
  const timeT=S.time==='0'?'시간 제한 없음':S.time+'초';
  const catT=S.cat==='all'?'🌈 전체':CATMAP[S.cat].icon+' '+CATMAP[S.cat].name;
  const hintT=S.cat==='all'?(S.hint==='on'?' · 💡 힌트 자동':' · 힌트 없음'):'';
  $('toastT1').textContent=ok?'✅ 링크를 복사했어요!':'⚠️ 자동 복사가 안 됐어요. 아래 주소를 직접 복사해 주세요';
- $('toastT2').textContent=`${catT} · ${lenT} · ${S.qn}문제 · ${timeT}${hintT} · 🗣️ 말하기 모드 · 점수 없음`;
+ const nT=+S.teams;const teamT=nT>=2?`👥 ${TEAMS.slice(0,nT).map((t,i)=>t.emo+' '+teamName(i)).join(', ')} · 점수 있음`:'개인전 · 점수 없음';
+ $('toastT2').textContent=`${catT} · ${lenT} · ${S.qn}문제 · ${timeT}${hintT} · 🗣️ 말하기 모드 · ${teamT}`;
  $('toastUrl').textContent=url;
- $('toastT3').innerHTML='PPT에서 글자나 도형을 고르고 Ctrl+K(하이퍼링크)에 붙여 넣으세요.<br>클리커 ▶ 다음: 진행 · ◀ 이전: 되돌리기 · B 또는 . : 멈춤 · F5: 전체화면';
+ $('toastT3').innerHTML='PPT에서 글자나 도형을 고르고 Ctrl+K(하이퍼링크)에 붙여 넣으세요.<br>클리커 ▶ 다음: 진행 · ◀ 이전: 되돌리기 · B 또는 . : 멈춤 · F5: 전체화면'+(nT>=2?'<br>팀전: 누가 맞히면 ▶ → ◀로 팀 고르기 → ▶ 확정':'');
  $('toast').classList.add('on');
-};
+}
 $('toastClose').onclick=()=>$('toast').classList.remove('on');
 $('toastOpen').onclick=()=>{location.href=$('toastUrl').textContent;};
 
@@ -464,14 +471,14 @@ function startGame(){
  const o=PRESENT||S;
  const nT=+o.teams;
  G={present:!!PRESENT,total:+o.qn,idx:0,time:+o.time,mode:o.mode,len:o.len,cat:o.cat,hint:o.hint==='on'&&o.cat==='all',
-   teams:nT>=2?TEAMS.slice(0,nT).map((t,i)=>({...t,name:teamName(i),score:0,words:[]})):null,
+   teams:nT>=2?TEAMS.slice(0,nT).map((t,i)=>({...t,name:PRESENT?(PRESENT.names[i]||t.name):teamName(i),score:0,words:[]})):null,
    solo:{correct:0},used:new Set(),streakTeam:-1,streak:0,q:null};
  show('game');
  $('catTag').textContent=o.cat==='all'?'🌈 전체':CATMAP[o.cat].icon+' '+CATMAP[o.cat].name;
  $('toast').classList.remove('on');
  if(G.present){
-  document.body.classList.add('present');
-  $('legend').textContent='▶ 다음(PageDown): 진행 · ◀ 이전(PageUp): 되돌리기 · B 또는 . : 멈춤 · F5: 전체화면'+(G.hint?' · 💡 힌트는 시간이 절반 지나면 자동':'');
+  document.body.classList.add('present');document.body.classList.toggle('pteams',!!G.teams);
+  $('legend').textContent='▶ 다음(PageDown): 진행 · ◀ 이전(PageUp): 되돌리기 · B 또는 . : 멈춤 · F5: 전체화면'+(G.teams?' · 팀 고르기: ◀ 이동 ▶ 확정 · 숫자 1~'+nT:'')+(G.hint?' · 💡 힌트는 시간이 절반 지나면 자동':'');
   renderScore();showReady();return;
  }
  $('legend').textContent=(G.mode==='type'?'Enter 제출':(G.teams?'숫자 1~'+nT+' 팀 정답 · X 못 맞힘':'Space 정답 · X 못 맞힘'))+(G.hint?' · H 힌트':'')+' · → 다음 문제 · P 멈춤 · M 소리 · F 전체화면 · Esc 메뉴';
@@ -480,7 +487,7 @@ function startGame(){
 }
 function renderScore(){
  const sb=$('scoreboard');
- if(G.present){sb.innerHTML='';return;}
+ if(G.present&&!G.teams){sb.innerHTML='';return;}
  if(G.teams){
   const max=Math.max(...G.teams.map(t=>t.score));
   sb.innerHTML=G.teams.map((t,i)=>`<div class="pill ${max>0&&t.score===max?'lead':''}" id="pill${i}" style="border-color:${t.color}"><span>${t.emo}</span><span>${t.name}</span><span class="sc">${t.score}</span><span class="streak" id="stk${i}"></span></div>`).join('');
@@ -527,7 +534,7 @@ async function nextQuestion(){
  const q=makeQuestion();
  if(!q){return showResult();}
  G.q=q;G.used.add(q.cho);
- q.golden=!G.present&&G.total>=5&&(G.idx+1)%5===0;
+ q.golden=(!G.present||!!G.teams)&&G.total>=5&&(G.idx+1)%5===0;
  state='spinning';
  stage.classList.remove('danger');
  $('progress').textContent=`${G.idx+1} / ${G.total}`;
@@ -559,7 +566,7 @@ function setStatus(t,cls){const s=$('status');s.textContent=t;s.className=cls||'
 /* ---------- 아래 영역 ---------- */
 function buildBottom(){
  const b=$('bottom');
- if(G.present){b.innerHTML='<div class="speakArea"><div class="presentHelp">🙋 손을 들고 말로 대답해요!</div><div class="presentKeys">▶ 다음: 정답 확인으로 · ◀ 이전: 시간 다시 재기</div></div>';return;}
+ if(G.present){b.innerHTML='<div class="speakArea"><div class="presentHelp">🙋 손을 들고 말로 대답해요!</div><div class="presentKeys">'+(G.teams?'▶ 다음: 맞힌 팀 고르기':'▶ 다음: 정답 확인으로')+' · ◀ 이전: 시간 다시 재기</div></div>';return;}
  if(G.mode==='type'){
   b.innerHTML=`<div class="typeArea"><div class="typeRow"><input id="answer" autocomplete="off" spellcheck="false" placeholder="단어를 입력하세요" disabled><button class="bigbtn" id="submitBtn" disabled>확인</button></div><div id="feedback"></div><div class="subRow"><button class="ghost" id="skipBtn">⏭ 넘기기 (정답 공개)</button></div></div>`;
   const inp=$('answer');
@@ -669,7 +676,7 @@ function handleCorrect(word,team){
  award(team===undefined?0:team);
 }
 function award(t){
- const q=G.q;
+ const q=G.q;q.awarded=true;
  if(G.teams){
   let pts=q.hintUsed?5:10;if(q.golden)pts*=2;
   if(G.streakTeam===t)G.streak++;else{G.streakTeam=t;G.streak=1;}
@@ -762,12 +769,40 @@ function goNext(){if(state!=='revealed'&&state!=='await')return;SFX.pop();G.idx+
 /* ---------- 프레젠테이션 모드 진행 ---------- */
 function presentDone(){
  if(state!=='answering')return;
+ if(G.teams){openPresentPick();return;}
  stopTimer();clearTimeout(G.hintT);stage.classList.remove('danger');
  SFX.pop();setStatus('정답을 확인해 볼까요?','ok');readyReveal();
 }
+/* 프레젠테이션 팀전: 맞힌 팀 고르기 (◀ 이동 · ▶ 확정) */
+let ppSel=0;
+function openPresentPick(){
+ state='ppick';T.hold=true;stage.classList.remove('danger');clearTimeout(G.hintT);
+ ppSel=0;SFX.pop();
+ const opts=G.teams.map((t,i)=>`<button class="teamBtn" data-t="${i}" style="background:${t.color}">${t.emo} ${t.name}<small>숫자 ${i+1}</small></button>`).join('')
+  +`<button class="teamBtn" data-t="-1" style="background:linear-gradient(#ff8a9e,#ef476f)">❌ 아무도<small>X</small></button>`;
+ $('pickRow').innerHTML=opts;
+ $('pickRow').querySelectorAll('.teamBtn').forEach((b,i)=>b.onclick=e=>{e.stopPropagation();ppSel=i;ppConfirm();});
+ $('pickHelp').style.display='block';
+ ppDraw();$('pickOv').classList.add('on');
+}
+function ppDraw(){$('pickRow').querySelectorAll('.teamBtn').forEach((b,i)=>b.classList.toggle('hl',i===ppSel));}
+function ppMove(){const n=G.teams.length+1;ppSel=(ppSel+1)%n;SFX.tick();ppDraw();}
+function ppClose(){$('pickOv').classList.remove('on');$('pickHelp').style.display='none';}
+function ppConfirm(){
+ if(state!=='ppick')return;
+ const t=ppSel<G.teams.length?ppSel:-1;
+ ppClose();T.hold=false;state='answering';
+ if(t>=0){handleCorrect(null,t);return;}
+ stopTimer();stage.classList.remove('danger');state='resolved';
+ G.streak=0;G.streakTeam=-1;renderScore();
+ SFX.pop();setStatus('정답을 확인해 볼까요?','');readyReveal();
+}
+function ppCancel(){if(state!=='ppick')return;ppClose();T.hold=false;T.last=performance.now();state='answering';SFX.beep();}
 function presentBack(){
+ if(state==='ppick'){ppMove();return;}
  if(state==='answering'){if(G.time>0){SFX.beep();startTimer(G.time);setStatus('⏱ 시간을 다시 재요!','');}}
  else if(state==='await'){
+  if(G.q&&G.q.awarded)return; // 팀 점수를 이미 준 문제는 되돌리지 않아요
   SFX.beep();state='answering';$('nextBtn').style.display='none';$('countInfo').textContent='';
   buildBottom();setStatus('다시 생각해 봐요!','');if(G.time>0)startTimer(G.time);
  }
@@ -787,6 +822,7 @@ function presentNext(){
  if(paused){setPause(false);return;}
  if(state==='ready')readyNext();
  else if(state==='answering')presentDone();
+ else if(state==='ppick')ppConfirm();
  else if(state==='await')reveal();
  else if(state==='revealed')goNext();
  else if(state==='end')startGame();
@@ -806,6 +842,12 @@ function presentKey(e){
  if(NEXT||BACK)e.preventDefault();
  if(c==='KeyF'){toggleFS();return;}
  if(c==='KeyM'){toggleMute();return;}
+ if(state==='ppick'){
+  const m=c.match(/^(?:Digit|Numpad)([1-4])$/);
+  if(m&&+m[1]<=G.teams.length){ppSel=+m[1]-1;ppConfirm();return;}
+  if(c==='KeyX'){ppSel=G.teams.length;ppConfirm();return;}
+  if(k==='Escape'){ppCancel();return;}
+ }
  if(c==='KeyB'||c==='Period'||c==='KeyP'||k==='.'){presentPause();return;}
  if(paused){if(NEXT)setPause(false);return;}
  if(c==='KeyH'){useHint();return;}
@@ -855,7 +897,8 @@ function showResult(){
  state='end';stopTimer();stage.classList.remove('danger');show('result');
  SFX.fanfare();setTimeout(()=>confetti(260),300);
  const pod=$('podium'),solo=$('soloRes'),oth=$('others');pod.innerHTML='';solo.innerHTML='';oth.textContent='';
- if(G.present){solo.innerHTML=`<div class="big">🎉 ${G.total}문제 끝!</div><div style="font-size:52px;font-weight:800;margin-top:40px;color:#cfd8ff">모두 수고했어요!</div><div class="presentKeys" style="margin-top:50px">▶ 다음: 다시 하기</div>`;return;}
+ if(G.present&&G.teams)oth.innerHTML='<div class="presentKeys" style="margin-top:0">▶ 다음: 같은 팀으로 다시 하기</div>';
+ if(G.present&&!G.teams){solo.innerHTML=`<div class="big">🎉 ${G.total}문제 끝!</div><div style="font-size:52px;font-weight:800;margin-top:40px;color:#cfd8ff">모두 수고했어요!</div><div class="presentKeys" style="margin-top:50px">▶ 다음: 다시 하기</div>`;return;}
  if(G.teams){
   const sorted=G.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);
   const rankOf=t=>1+sorted.filter(x=>x.score>t.score).length;
@@ -868,7 +911,7 @@ function showResult(){
    d.innerHTML=`<div class="emo">${t.emo}</div><div class="nm">${t.name}</div><div class="pts">${t.score}점</div><div class="blk" style="height:${hts[pos]}px;background:${cols[pos]};animation-delay:${(3-pos)*.25}s">${r}등</div><div class="wl">${t.words.slice(0,6).join(' · ')}</div>`;
    pod.appendChild(d);
   });
-  if(sorted[3])oth.textContent=`${rankOf(sorted[3])}등 ${sorted[3].emo} ${sorted[3].name} ${sorted[3].score}점`;
+  if(sorted[3])oth.textContent=`${rankOf(sorted[3])}등 ${sorted[3].emo} ${sorted[3].name} ${sorted[3].score}점`+(G.present?'  ·  ▶ 다음: 다시 하기':'');
  }else{
   const n=G.total,m=G.solo.correct,st=n?Math.round(m/n*3):0;
   solo.innerHTML=`<div class="big">${n}문제 중 <span style="color:#ffd166">${m}개</span> 정답!</div><div class="stars">${'⭐'.repeat(st)}${'☆'.repeat(3-st)}</div><div style="font-size:44px;font-weight:800;margin-top:30px;color:#cfd8ff">${st===3?'완벽해요! 초성 박사!':st===2?'아주 잘했어요!':st===1?'좋아요! 다음엔 더 많이!':'괜찮아요, 다시 도전!'}</div>`;
