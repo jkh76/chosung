@@ -48,10 +48,11 @@ button{font-family:inherit;cursor:pointer}
 .opt.full{grid-column:1/-1}
 .opt .lab{font-size:30px;font-weight:800;margin-bottom:12px;color:#cfd8ff}
 .opt .lab small{font-size:22px;color:#8f9bd0;font-weight:600;margin-left:10px}
-.chips{display:flex;gap:12px;flex-wrap:wrap}
-.chip{font-size:30px;font-weight:800;padding:13px 26px;border-radius:18px;background:#243466;border:3px solid #34488a;color:#e8ecff;transition:transform .1s,background .15s}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{font-size:30px;font-weight:800;padding:13px 22px;border-radius:18px;background:#243466;border:3px solid #34488a;color:#e8ecff;transition:transform .1s,background .15s}
 .chip:hover{transform:translateY(-3px)}
 #catChips .chip{font-size:26px;padding:12px 18px}
+.chips[data-key=time] .chip,.chips[data-key=qn] .chip{font-size:27px;padding:13px 15px}
 .chip.sel{background:#ffd166;border-color:#ffe39a;color:#1a2244}
 .startbtn{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);font-size:58px;font-weight:900;padding:22px 120px;border-radius:32px;border:none;background:linear-gradient(#ff8a5b,#ef476f);color:#fff;box-shadow:0 10px 0 #a52a4a;transition:transform .1s}
 .startbtn:hover{transform:translateX(-50%) translateY(-3px)}
@@ -215,11 +216,11 @@ body.present #pctl{display:flex}
       <div class="opt"><div class="lab">글자 수</div><div class="chips" data-key="len">
         <button class="chip" data-val="2">2글자</button><button class="chip" data-val="3">3글자</button><button class="chip" data-val="4">4글자</button><button class="chip" data-val="mix">섞기</button></div></div>
       <div class="opt"><div class="lab">제한시간</div><div class="chips" data-key="time">
-        <button class="chip" data-val="3">3초</button><button class="chip" data-val="5">5초</button><button class="chip" data-val="10">10초</button><button class="chip" data-val="0">∞ 시간 제한 없음</button></div></div>
+        <button class="chip" data-val="3">3초</button><button class="chip" data-val="5">5초</button><button class="chip" data-val="10">10초</button><button class="chip" data-val="15">15초</button><button class="chip" data-val="20">20초</button><button class="chip" data-val="30">30초</button><button class="chip" data-val="0">∞ 무제한</button></div></div>
       <div class="opt"><div class="lab">모드</div><div class="chips" data-key="mode">
         <button class="chip" data-val="type">⌨️ 타자 모드</button><button class="chip" data-val="speak">🗣️ 말하기 모드</button></div></div>
       <div class="opt"><div class="lab">문제 수</div><div class="chips" data-key="qn">
-        <button class="chip" data-val="1">1문제</button><button class="chip" data-val="3">3문제</button><button class="chip" data-val="5">5문제</button><button class="chip" data-val="10">10문제</button></div></div>
+        <button class="chip" data-val="1">1문제</button><button class="chip" data-val="3">3문제</button><button class="chip" data-val="5">5문제</button><button class="chip" data-val="10">10문제</button><button class="chip" data-val="15">15문제</button><button class="chip" data-val="20">20문제</button></div></div>
       <div class="opt"><div class="lab">팀</div><div class="chips" data-key="teams">
         <button class="chip" data-val="0">개인전</button><button class="chip" data-val="2">2팀</button><button class="chip" data-val="3">3팀</button><button class="chip" data-val="4">4팀</button></div></div>
       <div class="opt"><div class="lab">힌트 <small>주제 '전체'일 때 사용</small></div><div class="chips" data-key="hint">
@@ -324,6 +325,10 @@ BYCHO.forEach(a=>a.sort((x,y)=>x.rank-y.rank));
 const CATMAP=Object.fromEntries(CATS.map(c=>[c.id,c]));
 const SHOWCATS=CATS.filter(c=>!c.hidden); // 화면에 보이는 주제 ('기타'는 정답 인정용으로만 씀)
 const isShown=e=>[...e.cats].some(id=>!CATMAP[id].hidden); // 문제 출제에 쓰는 단어인지
+/* 최근에 나온 초성 (다음 판에서 되도록 다시 안 나오게, 브라우저에 저장) */
+let RECENT=[];
+try{const r=JSON.parse(localStorage.getItem('chosungRecent')||'[]');if(Array.isArray(r))RECENT=r.filter(x=>typeof x==='string').slice(-80);}catch(e){}
+function rememberCho(k){RECENT=RECENT.filter(x=>x!==k);RECENT.push(k);if(RECENT.length>80)RECENT=RECENT.slice(-80);try{localStorage.setItem('chosungRecent',JSON.stringify(RECENT));}catch(e){}}
 
 /* =================== 인정 단어 (선생님이 인정한 단어, 브라우저에 저장) =================== */
 // 형식: [{w:'단어', cat:'animal' 또는 'all'}]
@@ -384,8 +389,9 @@ function flipTo(card,next,ms){
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function spinCard(card,target,total,token){
- const t0=performance.now();let idx=Math.floor(Math.random()*19);
+ let t0=performance.now();let idx=Math.floor(Math.random()*19);
  while(token===spinToken){
+  if(paused){const ps=performance.now();while(paused&&token===spinToken)await wait(100);t0+=performance.now()-ps;continue;}
   const p=Math.min(1,(performance.now()-t0)/total);
   if(p>=1)break;
   idx=(idx+1)%19;
@@ -393,6 +399,7 @@ async function spinCard(card,target,total,token){
   SFX.tick();
   await flipTo(card,CHO19[idx],d);
  }
+ while(paused&&token===spinToken)await wait(100);
  if(token!==spinToken)return;
  await flipTo(card,target,560);
  if(token!==spinToken)return;
@@ -413,7 +420,7 @@ let G=null; // 게임 진행 정보
 let PRESENT=null;
 (()=>{const q=new URLSearchParams(location.search);if(q.get('present')!=='1')return;
  const pick=(k,ok,d)=>{const v=q.get(k);return ok.includes(v)?v:d;};
- PRESENT={len:pick('len',['2','3','4','mix'],'2'),time:pick('time',['3','5','10','0'],'5'),qn:pick('qn',['1','3','5','10'],'5'),cat:pick('cat',['all',...SHOWCATS.map(c=>c.id)],'all'),hint:pick('hint',['on','off'],'on'),mode:'speak',teams:pick('teams',['0','2','3','4'],'0'),names:[1,2,3,4].map(i=>cleanName(q.get('t'+i)))};})();
+ PRESENT={len:pick('len',['2','3','4','mix'],'2'),time:pick('time',['3','5','10','15','20','30','0'],'5'),qn:pick('qn',['1','3','5','10','15','20'],'5'),cat:pick('cat',['all',...SHOWCATS.map(c=>c.id)],'all'),hint:pick('hint',['on','off'],'on'),mode:'speak',teams:pick('teams',['0','2','3','4'],'0'),names:[1,2,3,4].map(i=>cleanName(q.get('t'+i)))};})();
 let state='setup',paused=false,spinToken=0,lastSubmit=0,pendingEnter=false;
 const $=id=>document.getElementById(id);
 const stage=$('stage');
@@ -541,17 +548,23 @@ function showReady(){
 
 /* =================== 문제 만들기 =================== */
 function makeQuestion(){
+ const recent=new Set(RECENT);
+ // 먼저 최근에 나온 초성을 빼고 찾고, 모자라면 최근 초성도 다시 써요
+ // 최근 초성을 뺄 때는 단어가 5개 이상인 초성만 골라요
+ return (recent.size&&makeQuestionFrom(k=>recent.has(k),5))||makeQuestionFrom(()=>false,1);
+}
+function makeQuestionFrom(skip,minTh){
  const inCat=e=>G.cat==='all'||e.cats.has(G.cat);
  const lens=G.len==='mix'?[2,3,4]:[+G.len];
- const buildGroups=L=>{const m=new Map();ALL.forEach(e=>{if(e.w.length!==L||!inCat(e)||!isShown(e)||G.used.has(e.cho))return;m.set(e.cho,(m.get(e.cho)||0)+1);});return m;};
- for(const th of [12,8,5,3,2,1]){
+ const buildGroups=L=>{const m=new Map();ALL.forEach(e=>{if(e.w.length!==L||!inCat(e)||!isShown(e)||G.used.has(e.cho)||skip(e.cho))return;m.set(e.cho,(m.get(e.cho)||0)+1);});return m;};
+ for(const th of [12,8,5,3,2,1].filter(t=>t>=minTh)){
   const order=[...lens].sort(()=>Math.random()-.5);
   for(const L of order){
    const c=[...buildGroups(L)].filter(([,n])=>n>=th).map(([k])=>k);
    if(c.length>=3||(th<=3&&c.length)){
     const k=c[Math.floor(Math.random()*c.length)];
     const all=BYCHO.get(k);
-    const list=all.filter(inCat);
+    const list=all.filter(e=>inCat(e)&&(isShown(e)||e.added)); // '기타' 단어는 정답 인정용이라 공개 목록에서 빼요
     return {cho:k,list,answer:null,hintUsed:false};
    }
   }
@@ -564,7 +577,7 @@ async function nextQuestion(){
  if(G.idx>=G.total){return showResult();}
  const q=makeQuestion();
  if(!q){return showResult();}
- G.q=q;G.used.add(q.cho);
+ G.q=q;G.used.add(q.cho);rememberCho(q.cho);
  q.golden=(!G.present||!!G.teams)&&G.total>=5&&(G.idx+1)%5===0;
  state='spinning';
  stage.classList.remove('danger');
@@ -584,13 +597,25 @@ async function nextQuestion(){
  await Promise.all(cards.map((c,i)=>spinCard(c,q.cho[i],1500+i*420,tk)));
  if(tk!==spinToken||state!=='spinning')return;
  await wait(250);
+ while(paused&&tk===spinToken)await wait(100);
  if(tk!==spinToken||state!=='spinning')return;
  state='answering';
  setStatus(q.golden?'✨ 황금 초성! 맞혀 보세요!':'이 초성으로 된 단어는?','');
  $('hintBtn').disabled=false;
  enableAnswer(true);
  if(G.time>0)startTimer(G.time);
- else if(G.present&&G.hint){clearTimeout(G.hintT);G.hintT=setTimeout(()=>{if(G.q===q&&state==='answering')useHint();},10000);}
+ else if(G.present&&G.hint)startHintClock(q);
+}
+// 시간 제한 없음일 때 10초 뒤 자동 힌트 (멈춤·팀 고르기 동안은 시간이 안 흘러요)
+function startHintClock(q){
+ clearInterval(G.hintT);let left=10000,last=performance.now();
+ const id=setInterval(()=>{
+  const now=performance.now(),dt=now-last;last=now;
+  if(!G||G.q!==q||q.hintUsed||!['answering','ppick'].includes(state)){clearInterval(id);return;}
+  if(paused||T.hold||state!=='answering')return;
+  left-=dt;if(left<=0){clearInterval(id);useHint();}
+ },100);
+ G.hintT=id;
 }
 function setStatus(t,cls){const s=$('status');s.textContent=t;s.className=cls||'';}
 
@@ -803,13 +828,13 @@ function goNext(){if(state!=='revealed'&&state!=='await')return;SFX.pop();G.idx+
 function presentDone(){
  if(state!=='answering')return;
  if(G.teams){openPresentPick();return;}
- stopTimer();clearTimeout(G.hintT);stage.classList.remove('danger');
+ stopTimer();clearInterval(G.hintT);stage.classList.remove('danger');
  SFX.pop();setStatus('정답을 확인해 볼까요?','ok');readyReveal();
 }
 /* 프레젠테이션 팀전: 맞힌 팀 고르기 (◀ 이동 · ▶ 확정) */
 let ppSel=0;
 function openPresentPick(){
- state='ppick';T.hold=true;stage.classList.remove('danger');clearTimeout(G.hintT);
+ state='ppick';T.hold=true;stage.classList.remove('danger');
  ppSel=0;SFX.pop();
  const opts=G.teams.map((t,i)=>`<button class="teamBtn" data-t="${i}" style="background:${t.color}">${t.emo} ${t.name}<small>숫자 ${i+1}</small></button>`).join('')
   +`<button class="teamBtn" data-t="-1" style="background:linear-gradient(#ff8a9e,#ef476f)">❌ 아무도<small>X</small></button>`;
